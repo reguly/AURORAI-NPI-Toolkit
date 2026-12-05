@@ -1,0 +1,42 @@
+AURORAI NPI Toolkit — Third-Party Data Attributions and Notices
+================================================================
+
+This software processes and cross-references public epidemiological and
+geographic reference datasets. Users distributing outputs produced by this
+toolkit must preserve the following upstream attributions and licence notices:
+
+1. ECDC-JRC Response Measures Database (RMD), archive 2022-10-01
+   Licence: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+   DOI: 10.2905/JRC.Q04RJN8
+   Notice: "Dataset provided by ECDC based on data provided by public health
+   authorities, scientific institutes or health care providers in the relevant
+   reporting countries and/or by WHO."
+
+2. Oxford COVID-19 Government Response Tracker (OxCGRT)
+   Licence: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+   Citation: Hale et al. (2021), Nature Human Behaviour 5, 529-538.
+   https://doi.org/10.1038/s41562-021-01079-8
+
+3. PanSim (github.com/reguly/pansim)
+   Licence: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+
+4. Eurostat LAU-2021 / GISCO NUTS-2021 Attributes
+   Licence: CC BY 4.0 (European Commission Decision 2011/833/EU)
+   Notice: Source: Eurostat, European Commission (GISCO NUTS 2021 attributes
+   and EU-27 LAU-2021 correspondence). Eurostat bears no responsibility for
+   subsequent processing or use.
+
+5. Idescat EMEX API v1 (Institut d'Estadística de Catalunya)
+   Licence: CC BY 4.0 / Idescat Legal Notice
+   Notice: Source: created upon the basis of Idescat's own data.
+
+6. WHO Public Health and Social Measures (PHSM) Taxonomy (Annex 3, rev. 2025)
+   Licence: CC BY-NC-SA 3.0 IGO (Non-Commercial, ShareAlike)
+   https://creativecommons.org/licenses/by-nc-sa/3.0/igo/
+   Notice: Short taxonomy category names (who_l1, who_l2, who_settings) are
+   referenced in src/aurorai_npi/config/npi_catalogue.csv. The WHO PDF is not
+   redistributed. Downstream commercial users must review compliance or omit
+   the WHO crosswalk columns.
+
+See docs/DATA_LICENSES.md and src/aurorai_npi/config/data_sources.yaml for
+complete details.

@@ -1,0 +1,282 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aurorai.eu/schemas/npi/v1/npi_standard_record.schema.yaml
+title: AURORAI Standard NPI Record (Schema v1)
+description: >
+  Canonical representation of a single non-pharmaceutical intervention (NPI)
+  record across ECDC-JRC RMD events, OxCGRT constant-level intervals, and
+  ingested PanSim closure rules. Intensity is represented by typed parameter
+  regimes rather than ordinal scores; OxCGRT levels are preserved strictly as
+  provenance.
+x-schema-version: "1.0.0"
+x-tabular:
+  format: csv
+  columns:
+    - record_id
+    - npi_id
+    - label
+    - who_l2
+    - country
+    - granularity
+    - source_dataset
+    - source_url
+    - rmd_l2
+    - rmd_l3
+    - ox_indicator
+    - ox_level
+    - ox_flag
+    - start
+    - end
+    - status
+    - enforcement
+    - implementation
+    - target_group
+    - partial_kind
+    - partial_unspecified
+    - geo_level
+    - nuts0
+    - nuts1
+    - nuts2
+    - nuts3
+    - geo_code
+    - geo_scheme
+    - geo_nuts_level
+    - geo_area
+    - geo_resolution_needed
+    - lau_codes_resolved
+    - lau_names_unresolved
+    - pansim_grade
+    - mechanism_status
+    - regimes_json
+    - pansim_params_json
+  json_columns:
+    - regimes_json
+    - pansim_params_json
+
+type: object
+additionalProperties: false
+
+properties:
+  record_id:
+    type: string
+    minLength: 1
+    description: >
+      Unique record identifier. Patterns: <ISO2>-RMD-<MeasureId> (RMD),
+      <ISO2>-OX-<indicator>-<nnn> (OxCGRT), <ISO2>-PS<nn>-<npi_id> (PanSim).
+
+  npi_id:
+    type: string
+    minLength: 1
+    pattern: '^[A-Z]{3,4}-[A-Z0-9-]+$'
+    description: Canonical NPI type code defined in config/npi_catalogue.csv (primary join key).
+
+  label:
+    type: string
+    minLength: 1
+    description: Human-readable label for npi_id.
+
+  who_l2:
+    type: string
+    description: >
+      WHO PHSM taxonomy second-level category name (rev. 2025; CC BY-NC-SA 3.0 IGO,
+      category names only). May be empty for governance/health-system/non-PHSM rows.
+
+  country:
+    type: string
+    pattern: '^[A-Z]{2}$'
+    description: ISO 3166-1 alpha-2 country code (NUTS0 for Greece is EL in nuts0/geo_code).
+
+  granularity:
+    type: string
+    enum:
+      - event
+      - ordinal level interval
+      - model_input
+    description: Source granularity distinguishing dated legal events, ordinal intervals, and simulator inputs.
+
+  source_dataset:
+    type: string
+    minLength: 1
+    description: Name and version of the originating dataset.
+
+  source_url:
+    type: string
+    description: Reference URL(s) of legal act, news item, or source repository (provenance).
+
+  rmd_l2:
+    type: string
+    description: ECDC-JRC RMD Response_meas_LEV_2 category (provenance and crosswalk key).
+
+  rmd_l3:
+    type: string
+    description: ECDC-JRC RMD Response_meas_LEV_3 category (provenance and crosswalk key).
+
+  ox_indicator:
+    type: string
+    description: OxCGRT indicator code (e.g. C1M, C6M, H6M). Provenance only.
+
+  ox_level:
+    type: ["integer", "string", "null"]
+    description: OxCGRT ordinal policy level. Provenance only — never used as a model intensity parameter.
+
+  ox_flag:
+    type: ["integer", "string", "null"]
+    description: OxCGRT geographic/scope flag (0 = targeted, 1 = general). Provenance only.
+
+  start:
+    type: ["string", "null"]
+    anyOf:
+      - type: "null"
+      - const: ""
+      - type: string
+        format: date
+        pattern: '^\d{4}-\d{2}-\d{2}$'
+    description: Inclusive start date (ISO YYYY-MM-DD). Empty/null only if missing in raw source (flagged as warning).
+
+  end:
+    type: ["string", "null"]
+    anyOf:
+      - type: "null"
+      - const: ""
+      - type: string
+        format: date
+        pattern: '^\d{4}-\d{2}-\d{2}$'
+    description: Inclusive end date (ISO YYYY-MM-DD), or empty/null if open-ended.
+
+  status:
+    type: string
+    description: Record observation status (e.g. "observed", "as encoded in PanSim file (not verified against law)").
+
+  enforcement:
+    type: string
+    enum:
+      - mandatory
+      - voluntary
+      - unspecified
+      - model_input
+    description: Legal enforcement character of the measure.
+
+  implementation:
+    type: string
+    enum:
+      - ""
+      - Full
+      - Partial
+    description: RMD Implementation classification ("Full", "Partial", or empty for non-RMD records).
+
+  target_group:
+    type: string
+    description: Target population group(s) from the source dataset.
+
+  partial_kind:
+    type: string
+    pattern: '^$|^((hours|channel|access|density|capacity|size_cap|scope|target)(;(hours|channel|access|density|capacity|size_cap|scope|target))*)$'
+    description: Semicolon-separated list of typed sub-restriction families extracted for Partial measures.
+
+  partial_unspecified:
+    type: boolean
+    description: True when implementation is "Partial" but no typed sub-restriction could be extracted from text.
+
+  geo_level:
+    type: string
+    enum:
+      - ""
+      - National
+      - Regional
+      - Local
+    description: Administrative scope level of the measure.
+
+  nuts0:
+    type: string
+    description: NUTS 2021 level-0 code (2 letters; EL for Greece).
+
+  nuts1:
+    type: string
+    description: NUTS 2021 level-1 code when resolved to NUTS1 or finer.
+
+  nuts2:
+    type: string
+    description: NUTS 2021 level-2 code when resolved to NUTS2 or finer.
+
+  nuts3:
+    type: string
+    description: NUTS 2021 level-3 code when resolved to NUTS3 or a single-NUTS3 LAU set.
+
+  geo_code:
+    type: string
+    description: Coarsest geographic code(s) exactly covering the measure scope (NUTS code or semicolon-separated LAU codes).
+
+  geo_scheme:
+    type: string
+    description: Coding scheme of geo_code (e.g. "NUTS2021", "LAU (national code, GISCO 2021)").
+
+  geo_nuts_level:
+    type: string
+    enum:
+      - ""
+      - "0"
+      - "1"
+      - "2"
+      - "3"
+      - LAU
+    description: Hierarchy level of geo_code.
+
+  geo_area:
+    type: string
+    description: Original free-text geographic scope from the source record (provenance).
+
+  geo_resolution_needed:
+    type: string
+    description: Diagnostic reason when sub-national scope could not be resolved unambiguously to standard codes.
+
+  lau_codes_resolved:
+    type: string
+    description: Semicolon-separated LAU codes resolved from geo_area.
+
+  lau_names_unresolved:
+    type: string
+    description: Pipe-separated tokens from geo_area that could not be unambiguously resolved to LAU codes.
+
+  pansim_grade:
+    type: string
+    enum:
+      - A
+      - B
+      - C
+      - D
+      - E
+      - X
+    description: >
+      PanSim representability grade from config/npi_catalogue.csv:
+      A=explicit rule, B=proxy/coarse, C=missing (recommended), D=missing (optional),
+      E=other model layer, X=out of scope (record only).
+
+  mechanism_status:
+    type: string
+    description: Current PanSim representation status (e.g. stock, implemented in patch, throws, spec only).
+
+  regimes:
+    type: array
+    items:
+      $ref: npi_regime.schema.yaml
+    description: >
+      List of typed parameter regimes associated with this record. In tabular CSV
+      outputs this field is JSON-serialized in the `regimes_json` column.
+
+  pansim_params:
+    type: ["object", "null"]
+    description: >
+      Explicit PanSim parameters preserved for model_input records (curfew window,
+      age_limit, location_types, raw parameter). In tabular CSV outputs this field
+      is JSON-serialized in the `pansim_params_json` column.
+
+required:
+  - record_id
+  - npi_id
+  - label
+  - country
+  - granularity
+  - source_dataset
+  - enforcement
+  - geo_nuts_level
+  - pansim_grade
+  - regimes

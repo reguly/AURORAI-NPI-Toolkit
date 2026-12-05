@@ -1,0 +1,48 @@
+source,code,level_or_value,canonical_npi,standard_intensity,pansim_rule_and_parameter,conversion,caveat
+OxCGRT,C1M,1 recommend closing or open with alterations,SOC-SCH-*,mode=open_altered,none (record only),not representable,Voluntary or altered operation has no PanSim parameter
+OxCGRT,C1M,2 require closing some levels or categories,SOC-SCH-*,mode=closed for listed levels (from RMD L3 or notes),SchoolAgeRestriction with age limit of the closed levels (daycare <3 open: 3; primary open/secondary closed: 14; upper primary and secondary: 10),heuristic,OxCGRT does not say which levels; take them from RMD LEV_3 or the notes; national school ages differ
+OxCGRT,C1M,3 require closing all levels,SOC-SCH-*,mode=closed all,SchoolAgeRestriction 3 (under-3s stay) and closure of type 44,direct,Hungarian file uses 3 for full closure
+OxCGRT,C2M,1 recommend closing or work from home,SOC-WRK-*,telework share (survey) or none,none; optional ReduceMovement,not representable,Needs a telework rule
+OxCGRT,C2M,2 require closing for some sectors,SOC-WRK-*,closed sector list,close type 4 or 13 only if a sector attribute exists,not representable now,No sector attribute on PanSim workplace types
+OxCGRT,C2M,3 require closing all but essential,SOC-WRK-*,closed all non-essential,close type 4 (essential flag keeps exempt places); verify closure semantics,heuristic,Movement code skips closed-destination test for work type
+OxCGRT,C3M,1 recommend cancelling,SOC-EVT,voluntary,none,not representable,
+OxCGRT,C3M,2 require cancelling,SOC-EVT,mode=closed,close types 6 and 9 (add 5 if pubs listed),direct,Type stands for size class
+OxCGRT,C4M,1 >1000 persons,SOC-CAP,max gathering size >1000 persons,none today; proposed capacity rule (locations.json capacity already read),not representable now,"Level 1-2 act on events (types 6, 9) and could be proxied by closing them; level 3-4 need private-gathering and capacity rules"
+OxCGRT,C4M,2 101-1000,SOC-CAP,max gathering size 101-1000,none today; proposed capacity rule (locations.json capacity already read),not representable now,"Level 1-2 act on events (types 6, 9) and could be proxied by closing them; level 3-4 need private-gathering and capacity rules"
+OxCGRT,C4M,3 11-100,SOC-CAP,max gathering size 11-100,none today; proposed capacity rule (locations.json capacity already read),not representable now,"Level 1-2 act on events (types 6, 9) and could be proxied by closing them; level 3-4 need private-gathering and capacity rules"
+OxCGRT,C4M,4 <=10,SOC-CAP,max gathering size <=10,none today; proposed capacity rule (locations.json capacity already read),not representable now,"Level 1-2 act on events (types 6, 9) and could be proxied by closing them; level 3-4 need private-gathering and capacity rules"
+OxCGRT,C5M,1-2,SOC-PTR,service reduction,none,not representable,No transport location type
+OxCGRT,C6M,1 recommend not leaving house,SOC-STH,voluntary,"ReduceMovement with a small calibrated fraction, or none",heuristic,Fraction must be calibrated on mobility data
+OxCGRT,C6M,"2 require, with exceptions",SOC-STH / SOC-CUR,curfew hours (if known) or fraction,"Curfew ""HHMM-HHMM"" if hours in notes/legal act; otherwise ReduceMovement fraction",heuristic,Flag 0 (targeted) means age/region-specific measure: not representable (e.g. Türkiye 65+ and under-20 curfews)
+OxCGRT,C6M,"3 require, minimal exceptions",SOC-STH,fraction near 1 for non-essential,ReduceMovement with a high fraction plus closures of venue types,heuristic,Exemptions (essential work) via essential flag
+OxCGRT,C7M,1-2,SOC-INT,travel limit between regions,none,not representable,PanSim has no inter-regional movement and rules have no geography
+OxCGRT,C8EV,1-4,ITT-*,importation multiplier,"scale ExposeToMutation fraction (seeding), not a movement rule",heuristic,Needs observed importation data
+OxCGRT,H2,1-3,ACF-TST,tests per capita,--testingProbabilities vector; rule TestingProb on a date,heuristic,Needs test volumes
+OxCGRT,H3,1 limited / 2 comprehensive,ACF-TRC,tracing coverage,quarantinePolicy 2 (limited) or 3-4 (comprehensive),heuristic,No coverage parameter
+OxCGRT,H6M,0-1,PPM-MSK,scope + effect,none,heuristic,Global effect only; flag for geography not used
+OxCGRT,H6M,2,PPM-MSK,scope + effect,Masks multiplier m2 on non-home types (calibrated),heuristic,Global effect only; flag for geography not used
+OxCGRT,H6M,3-4,PPM-MSK,scope + effect,Masks multiplier m3 (calibrated); levels 3 and 4 not distinguished,heuristic,Global effect only; flag for geography not used
+OxCGRT,H8M,1-2,SOC-VIS / SOC-ELD,visitor limits,none,not representable,
+OxCGRT,H8M,3,SOC-VIS,visitors prohibited,close type 22,heuristic,Staff and residents remain
+OxCGRT,H7,0-5,VAC-PRG,eligibility,"immunization module: start day, order, group levels",direct,Not an NPI; keep separate
+ECDC-JRC RMD,Closure of educational institutions / Primary / Secondary School / Daycare nursery,Full or Partial; Mandatory or Voluntary,SOC-SCH-*,"mode, dates, geography",SchoolAgeRestriction (age limit by level),direct,Implementation Partial -> hybrid: not representable
+ECDC-JRC RMD,Closure of educational institutions / Higher Education,Full or Partial; Mandatory or Voluntary,SOC-SCH-HE,"mode, dates, geography",close location type 44,direct,
+ECDC-JRC RMD,Closure of public spaces / Restaurants cafes,Full or Partial; Mandatory or Voluntary,SOC-RST,"mode, dates, geography",close type 5,direct,"Partial (terraces, hours) not representable"
+ECDC-JRC RMD,Closure of public spaces / Entertainment venues,Full or Partial; Mandatory or Voluntary,SOC-ENT,"mode, dates, geography",close type 6,direct,
+ECDC-JRC RMD,Closure of public spaces / Non essential shops,Full or Partial; Mandatory or Voluntary,SOC-SHP,"mode, dates, geography",close types 7 and 8 for non-essential,heuristic,Types mix shops and gyms
+ECDC-JRC RMD,Closure of public spaces / Gyms sports centres,Full or Partial; Mandatory or Voluntary,SOC-GYM,"mode, dates, geography",close type 8 (also closes shops),not representable,Needs separate type
+ECDC-JRC RMD,Closure of public spaces / Place of worship,Full or Partial; Mandatory or Voluntary,SOC-REL,"mode, dates, geography",close type 9,direct,
+ECDC-JRC RMD,Stay at home orders / Not applicable,Full or Partial; Mandatory or Voluntary,SOC-STH / SOC-CUR,"mode, dates, geography",Curfew or ReduceMovement,heuristic,RMD does not store curfew hours
+ECDC-JRC RMD,Public gathering restriction / Ban on all events,Full or Partial; Mandatory or Voluntary,SOC-EVT,"mode, dates, geography","close types 5, 6, 9",heuristic,
+ECDC-JRC RMD,Public gathering restriction / Indoor/Outdoor over N,Full or Partial; Mandatory or Voluntary,SOC-CAP,"mode, dates, geography",none today,not representable now,
+ECDC-JRC RMD,Private gathering restriction / Gathering / Social Circle,Full or Partial; Mandatory or Voluntary,SOC-PRV,"mode, dates, geography",none today,not representable,No home visits in PanSim
+ECDC-JRC RMD,Protective mask use community / All / Closed public spaces,Full or Partial; Mandatory or Voluntary,PPM-MSK,"mode, dates, geography",Masks multiplier (calibrated),heuristic,Closed public spaces: smaller multiplier
+ECDC-JRC RMD,Measures for special populations / Visiting restrictions,Full or Partial; Mandatory or Voluntary,SOC-VIS,"mode, dates, geography",close type 22,heuristic,
+ECDC-JRC RMD,Measures for special populations / Protected hours / Stay at home risk groups,Full or Partial; Mandatory or Voluntary,SOC-ELD,"mode, dates, geography",none,not representable,Needs age-targeted rule
+ECDC-JRC RMD,Workplace measures / Teleworking,Full or Partial; Mandatory or Voluntary,SOC-WRK-TEL,"mode, dates, geography",none,not representable,
+ECDC-JRC RMD,Travel restrictions / Cordon sanitaire,Full or Partial; Mandatory or Voluntary,SOC-INT,"mode, dates, geography",none (regional rule needed),not representable,Spain 32 and Italy 36 records
+ECDC-JRC RMD,Exemptions to NPIs / Vaccination / Antibodies / Negative test proof,Full or Partial; Mandatory or Voluntary,SOC-CRT,"mode, dates, geography",LockdownNonvacc window,heuristic,Vaccination only
+ECDC-JRC RMD,Quarantine / For contacts,Full or Partial; Mandatory or Voluntary,ACF-QUA,"mode, dates, geography",QuarantinePolicy + quarantineLength,direct,
+ECDC-JRC RMD,Contact tracing / *,Full or Partial; Mandatory or Voluntary,ACF-TRC,"mode, dates, geography",quarantinePolicy 2-4,heuristic,
+ECDC-JRC RMD,Isolation of case / *,Full or Partial; Mandatory or Voluntary,ACF-ISO,"mode, dates, geography",quarantinePolicy >=1,heuristic,
+ECDC-JRC RMD,Total border closure / Quarantine for international travellers / Border screening / *,Full or Partial; Mandatory or Voluntary,ITT-*,"mode, dates, geography",seeding multiplier,heuristic,

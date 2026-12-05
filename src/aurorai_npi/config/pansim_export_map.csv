@@ -1,0 +1,31 @@
+npi_id,rule_kind,location_types,default_param,availability,note
+SOC-ENT,closure,6,,stock,closure of cinema/theatre/concert type 6 (HU file encodes entertainment as type 6)
+SOC-EVT,closure,"6,9",,stock,events: size-class types 6 and 9
+SOC-RST,closure,5,,stock,restaurants/pubs: type 5; partial hours/outdoor/certificate not representable in stock
+SOC-SHP,closure,"7,8",,stock,non-essential shops: types 7 and 8 (type 8 also holds gyms)
+SOC-GYM,closure,15,,patch+inputs,needs gym type 15 in locations; stock fallback is type 8 (use --gym-fallback-type 8)
+SOC-REL,closure,9,,stock,places of worship type 9
+SOC-VIS,closure,22,,stock,visiting restrictions in care homes: type 22 (HU encoding)
+SOC-ACC,closure,16,,patch+inputs,accommodation type 16 must exist in inputs
+SOC-SCH-HE,closure,44,,stock,higher education: type 44
+SOC-SCH-DAY,school_age,"3,33",3,stock,daycare/nursery closed -> SchoolAgeRestriction limit = min age of closed level
+SOC-SCH-PRI,school_age,"3,33",6,stock,primary closed -> age limit 6 (HU file also uses 3 when kindergartens close and 10 for upper-primary)
+SOC-SCH-SEC,school_age,"3,33",14,stock,secondary closed -> age limit 14 (HU file)
+SOC-SCH,school_age,"3,33",3,stock,level unspecified: age limit must be set by hand; default 3 = all schools
+SOC-HOL,holiday,,,stock,HolidayMode: every day treated as Sunday for all agents
+SOC-CUR,curfew,,,stock,Curfew HHMM-HHMM; windows starting 00:00-05:59 need the patch (curfew window fix)
+SOC-STH,reduce_movement,,,stock,ReduceMovement fraction must be calibrated (not derivable from the legal text)
+PPM-MSK,masks,,,stock,legacy Masks multiplier is inverted; MasksSetting (patch) needs recalibrated baseline
+SOC-WRK-CLS,closure,"4,13",,patch,closing type 4/13 is a no-op for workers in stock PanSim; needs WorkplaceClosureSemantics + essential flags
+SOC-WRK-TEL,teleworking,,,patch,Teleworking share (1 - on-site share)
+SOC-ELD,stay_home_age,,,patch,StayHomeAge min-max
+SOC-CRT,access_certificate,"5,6,15",,patch,AccessCertificate (immune only); types from regime settings
+SOC-OCC,capacity,,,patch,Capacity share basis only; m2/max persons throw
+ACF-QUA,quarantine_policy,2,,stock,QuarantinePolicy level (0 none .. 4 + school)
+ACF-TST,testing,,,stock,TestingProb vector must be calibrated
+SEED-VAR,expose_mutation,,,stock,ExposeToMutation: variant seeding (other layer)
+SOC-HVS,unsupported,,,throws,HomeVisits: mechanism undefined
+SOC-PTR,unsupported,,,throws,PublicTransport: mechanism undefined
+SOC-PTR-CAP,unsupported,,,throws,PublicTransport: mechanism undefined
+SOC-CAP,unsupported,,,throws,gathering size caps need an occupancy counter
+SOC-INT,unsupported,,,spec-only,regional/internal travel: needs region scope on rules

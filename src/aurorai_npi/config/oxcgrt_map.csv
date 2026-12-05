@@ -1,0 +1,34 @@
+indicator,name,level,npi_id,note
+C1M,School closing,1,SOC-SCH,level 1 = recommend/alter (voluntary); level 2 = some levels; 3 = all levels
+C1M,School closing,2,SOC-SCH,level 1 = recommend/alter (voluntary); level 2 = some levels; 3 = all levels
+C1M,School closing,3,SOC-SCH,level 1 = recommend/alter (voluntary); level 2 = some levels; 3 = all levels
+C2M,Workplace closing,1,SOC-WRK-TEL,recommend closing or work from home
+C2M,Workplace closing,2,SOC-WRK-CLS,
+C2M,Workplace closing,3,SOC-WRK-CLS,
+C3M,Cancel public events,1,SOC-EVT,
+C3M,Cancel public events,2,SOC-EVT,
+C4M,Restrictions on gatherings,1,SOC-CAP,"1:>1000, 2:101-1000, 3:11-100, 4:<=10 persons"
+C4M,Restrictions on gatherings,2,SOC-CAP,"1:>1000, 2:101-1000, 3:11-100, 4:<=10 persons"
+C4M,Restrictions on gatherings,3,SOC-CAP,"1:>1000, 2:101-1000, 3:11-100, 4:<=10 persons"
+C4M,Restrictions on gatherings,4,SOC-CAP,"1:>1000, 2:101-1000, 3:11-100, 4:<=10 persons"
+C5M,Close public transport,1,SOC-PTR,
+C5M,Close public transport,2,SOC-PTR,
+C6M,Stay at home requirements,1,SOC-STH,level 2 + flag 1 may be a curfew: check regimes
+C6M,Stay at home requirements,2,SOC-STH,level 2 + flag 1 may be a curfew: check regimes
+C6M,Stay at home requirements,3,SOC-STH,level 2 + flag 1 may be a curfew: check regimes
+C7M,Restrictions on internal movement,1,SOC-INT,
+C7M,Restrictions on internal movement,2,SOC-INT,
+C8EV,International travel controls,3,ITT-BRD,
+C8EV,International travel controls,4,ITT-BRD,
+H6M,Facial coverings,1,PPM-MSK,
+H6M,Facial coverings,2,PPM-MSK,
+H6M,Facial coverings,3,PPM-MSK,
+H6M,Facial coverings,4,PPM-MSK,
+H8M,Protection of elderly people,1,SOC-VIS,also SOC-ELD; level 1-2 recommended/limited
+H8M,Protection of elderly people,2,SOC-VIS,also SOC-ELD; level 1-2 recommended/limited
+H8M,Protection of elderly people,3,SOC-VIS,also SOC-ELD; level 1-2 recommended/limited
+H2,Testing policy,1,ACF-TST,
+H2,Testing policy,2,ACF-TST,
+H2,Testing policy,3,ACF-TST,
+H3,Contact tracing,1,ACF-TRC,
+H3,Contact tracing,2,ACF-TRC,

@@ -1,0 +1,124 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aurorai.eu/schemas/npi/v1/pansim_closure_rules.schema.yaml
+title: PanSim Closure Policies Input File (Schema v1)
+description: >
+  Formal schema for PanSim closure-rule JSON files produced by aurorai-npi
+  export-pansim and consumed by the PanSim agent-based epidemic simulator
+  (closuresFormat.h). Covers both stock PanSim rule types and extended
+  rule types targeted via `--target patched`.
+x-schema-version: "1.0.0"
+type: object
+additionalProperties: false
+
+properties:
+  rules:
+    type: array
+    description: Ordered list of closure and intervention policy rules evaluated by PanSim.
+    items:
+      $ref: "#/$defs/closureRule"
+
+required:
+  - rules
+
+$defs:
+  closureRule:
+    type: object
+    additionalProperties: false
+    description: A single PanSim policy rule matching closuresFormat.h.
+    properties:
+      name:
+        type: string
+        minLength: 1
+        description: >
+          Rule identifier. Stock named rules: Masks, Curfew, HolidayMode,
+          QuarantineImmune, LockdownNonvacc, QuarantinePolicy, SchoolAgeRestriction,
+          ExposeToMutation, ReduceMovement, TestingProb. Extended named rules:
+          WorkplaceClosureSemantics, Teleworking, StayHomeAge, MasksSetting,
+          AccessCertificate, Capacity. Any other name is treated by PanSim as a
+          generic venue-type closure rule acting on locationTypesToClose.
+
+      conditionType:
+        type: string
+        enum:
+          - afterDays
+          - hospitalizedFraction
+          - newDeadFraction
+        description: Trigger condition evaluated by the simulator.
+
+      threshold:
+        type: number
+        description: >
+          Activation threshold. For afterDays, integer day offset relative to
+          simulation day 0 (start - day0).
+
+      threshold2:
+        type: number
+        description: Secondary threshold (equals threshold for afterDays rules).
+
+      openAfter:
+        type: integer
+        description: >
+          Duration in days before the rule deactivates (inclusive end = start + openAfter - 1).
+          Negative or zero values indicate no automatic release (or sentinel in non-afterDays rules).
+
+      closeAfter:
+        type: integer
+        description: Delay in days before activation (-1 means immediate activation on trigger).
+
+      parameter:
+        type: ["string", "number"]
+        description: >
+          Rule-specific parameter value (e.g. "2000-0500" for Curfew, age cutoff for
+          SchoolAgeRestriction, multiplier for Masks/MasksSetting, share for Capacity/Teleworking,
+          comma-separated probabilities for TestingProb, "0" for generic closures).
+
+      locationTypesToClose:
+        type: array
+        items:
+          type: integer
+          minimum: 1
+        maxItems: 9
+        uniqueItems: true
+        description: >
+          List of PanSim location type IDs affected by the rule. Stock PanSim throws
+          if a generic closure rule specifies 10 or more location types.
+
+    required:
+      - name
+      - conditionType
+      - threshold
+      - threshold2
+      - openAfter
+      - closeAfter
+      - parameter
+      - locationTypesToClose
+
+    allOf:
+      - if:
+          properties:
+            conditionType:
+              const: afterDays
+        then:
+          properties:
+            threshold:
+              type: integer
+            threshold2:
+              type: integer
+      - if:
+          properties:
+            name:
+              const: Curfew
+        then:
+          properties:
+            parameter:
+              type: string
+              pattern: '^([01]\d|2[0-3])[0-5]\d-([01]\d|2[0-3])[0-5]\d$'
+      - if:
+          properties:
+            name:
+              const: StayHomeAge
+        then:
+          properties:
+            parameter:
+              type: string
+              pattern: '^\d+-\d+$'

@@ -1,0 +1,18 @@
+record_id,date_from,field,expected,note
+HU-RMD-3212,2020-11-04,restricted_hours_from,00:00,hand-labelled from RMD Notes text (Dec 2026); Hungarian only
+HU-RMD-3212,2020-11-11,restricted_hours_from,20:00,hand-labelled from RMD Notes text (Dec 2026); Hungarian only
+HU-RMD-3212,2021-04-07,restricted_hours_from,22:00,hand-labelled from RMD Notes text (Dec 2026); Hungarian only
+HU-RMD-3212,2021-04-24,restricted_hours_from,23:00,hand-labelled from RMD Notes text (Dec 2026); Hungarian only
+HU-RMD-3212,2021-05-01,restricted_hours_until,05:00,hand-labelled from RMD Notes text (Dec 2026); Hungarian only
+HU-RMD-2528,,restricted_hours_from,23:00,hand-labelled from RMD Notes text (Dec 2026); Hungarian only
+HU-RMD-2528,,restricted_hours_until,06:00,hand-labelled from RMD Notes text (Dec 2026); Hungarian only
+HU-RMD-5162,,restricted_hours_from,21:30,hand-labelled from RMD Notes text (Dec 2026); Hungarian only
+HU-RMD-5162,,channel_limit,outdoor_only,hand-labelled from RMD Notes text (Dec 2026); Hungarian only
+HU-RMD-5385,,access_condition,vaccination_certificate|recovery_certificate,hand-labelled from RMD Notes text (Dec 2026); Hungarian only
+HU-RMD-3575,,restricted_hours_from,19:00,hand-labelled from RMD Notes text (Dec 2026); Hungarian only
+HU-RMD-5035,,density_m2_per_person,10,hand-labelled from RMD Notes text (Dec 2026); Hungarian only
+HU-RMD-5327,,access_condition,vaccination_certificate|recovery_certificate,hand-labelled from RMD Notes text (Dec 2026); Hungarian only
+HU-RMD-3498,,group_size_max,10,hand-labelled from RMD Notes text (Dec 2026); Hungarian only
+HU-RMD-2541,,group_size_max,500,hand-labelled from RMD Notes text (Dec 2026); Hungarian only
+HU-RMD-3563,,min_municipality_population,10000,hand-labelled from RMD Notes text (Dec 2026); Hungarian only
+HU-RMD-996,,geographic_scope,Budapest,hand-labelled from RMD Notes text (Dec 2026); Hungarian only

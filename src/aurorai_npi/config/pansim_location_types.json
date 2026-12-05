@@ -1,0 +1,26 @@
+{
+ "stock": {
+  "1": "public space",
+  "2": "home",
+  "3": "school",
+  "4": "workplace",
+  "5": "evening venue 20-100 (restaurant, pub)",
+  "6": "cinema/theatre/concert 100-1000",
+  "7": "short-visit site (shop, front office, pharmacy)",
+  "8": "longer-visit site (shops, playground, gym)",
+  "9": "place of worship",
+  "10": "outdoor recreation",
+  "11": "closed facility",
+  "12": "hospital",
+  "13": "night-shift workplace",
+  "14": "health centre",
+  "22": "nursing home",
+  "33": "classroom",
+  "44": "university"
+ },
+ "proposed_by_extension": {
+  "15": "gym / fitness / indoor sports centre",
+  "16": "accommodation (hotel, guest house)"
+ },
+ "note": "IDs 15-21 are unused in stock PanSim. 15/16 are proposals; they only exist if the synthetic-population inputs carry such locations."
+}

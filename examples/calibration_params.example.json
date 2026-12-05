@@ -1,0 +1,24 @@
+{
+ "_comment": "Calibration results (NOT derivable from legal text). Keys are npi_id. Placeholder values: replace with your calibrated numbers.",
+ "PPM-MSK": {
+  "parameter": 1.25,
+  "location_types": [
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "_note": "stock target: legacy inverted Masks multiplier (HU file uses 1.25 from 2022-03-07); patched target: MasksSetting needs a multiplier <= 1 and a recalibrated unmasked baseline"
+ },
+ "SOC-STH": {
+  "parameter": 0.095,
+  "_note": "ReduceMovement fraction of non-home events replaced by staying home (HU file: 0.094929)"
+ },
+ "ACF-TST": {
+  "parameter": "0.00005,0.01,0.0005,0.0005,0.0005,0.0005",
+  "_note": "TestingProb vector: random, home, work, school, hospital, nursing home"
+ }
+}

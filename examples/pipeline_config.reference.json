@@ -1,0 +1,35 @@
+{
+ "_comment": "Reproduces the December 2026 reference run offline (extraction served from the cache). Paths are relative to this file's directory.",
+ "rmd": "../inputs/raw/ECDC_JRC_Response_Measures_Database_01-10-2022.xlsx",
+ "ox_compact": "../inputs/raw/OxCGRT_compact_national_pilots_HU_BE_ES_IT_TR_v1.csv",
+ "ox_notes_csv": "../inputs/raw/oxcgrt_dated_notes_TUR.csv",
+ "ox_countries": "TR",
+ "extract_countries": "HU,BE,ES",
+ "countries": "HU,BE,ES,IT",
+ "cache": "../inputs/cache/extraction_cache_dec2026.jsonl",
+ "trust_ids": true,
+ "llm_model": null,
+ "geo_dir": "../inputs/geography",
+ "out": "../outputs/run",
+ "exports": [
+  {
+   "country": "HU",
+   "day0": "2020-09-23",
+   "target": "stock",
+   "params": "calibration_params.example.json"
+  },
+  {
+   "country": "HU",
+   "day0": "2020-09-23",
+   "target": "patched",
+   "params": "calibration_params.example.json",
+   "gym_fallback_type": null
+  },
+  {
+   "country": "TR",
+   "day0": "2020-03-01",
+   "target": "stock",
+   "sources": "oxcgrt"
+  }
+ ]
+}

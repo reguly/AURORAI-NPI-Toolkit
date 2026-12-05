@@ -1,0 +1,54 @@
+country,source_name,nuts_code,nuts_level
+ES,Andalucía,ES61,2
+ES,Aragón,ES24,2
+ES,Principado de Asturias,ES12,2
+ES,Illes Balears,ES53,2
+ES,Canarias,ES70,2
+ES,Cantabria,ES13,2
+ES,Castilla y León,ES41,2
+ES,Castilla-La Mancha,ES42,2
+ES,Cataluña,ES51,2
+ES,Comunidad Valenciana,ES52,2
+ES,Extremadura,ES43,2
+ES,Galicia,ES11,2
+ES,Comunidad de Madrid,ES30,2
+ES,Región de Murcia,ES62,2
+ES,Comunidad Foral de Navarra,ES22,2
+ES,País Vasco,ES21,2
+ES,La Rioja,ES23,2
+ES,Ciudad Autónoma de Ceuta,ES63,2
+ES,Ciudad Autónoma de Melilla,ES64,2
+BE,Prov. Antwerpen,BE21,2
+BE,Prov. Limburg (BE),BE22,2
+BE,Prov. Oost-Vlaanderen,BE23,2
+BE,Prov. Vlaams-Brabant,BE24,2
+BE,Prov. West-Vlaanderen,BE25,2
+BE,Prov. Brabant Wallon,BE31,2
+BE,Prov. Hainaut,BE32,2
+BE,Prov. Liège,BE33,2
+BE,Prov. Luxembourg (BE),BE34,2
+BE,Prov. Namur,BE35,2
+BE,Région de Bruxelles-Capitale/ Brussels Hoofdstedelijk Gewest,BE10,2
+BE,Vlaams Gewest,BE2,1
+BE,Région wallonne,BE3,1
+IT,Piemonte,ITC1,2
+IT,Valle d'Aosta,ITC2,2
+IT,Liguria,ITC3,2
+IT,Lombardia,ITC4,2
+IT,Bolzano,ITH1,2
+IT,Trento,ITH2,2
+IT,Veneto,ITH3,2
+IT,Friuli Venezia Giulia,ITH4,2
+IT,Emilia-Romagna,ITH5,2
+IT,Toscana,ITI1,2
+IT,Umbria,ITI2,2
+IT,Marche,ITI3,2
+IT,Lazio,ITI4,2
+IT,Abruzzo,ITF1,2
+IT,Molise,ITF2,2
+IT,Campania,ITF3,2
+IT,Puglia,ITF4,2
+IT,Basilicata,ITF5,2
+IT,Calabria,ITF6,2
+IT,Sicilia,ITG1,2
+IT,Sardegna,ITG2,2

@@ -1,0 +1,196 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aurorai.eu/schemas/npi/v1/npi_regime.schema.yaml
+title: AURORAI NPI Regime (Schema v1)
+description: >
+  Typed parameter regime for a single time segment of a non-pharmaceutical
+  intervention (NPI), typically extracted from legal text or database notes.
+  Missing or null values always mean "not stated in the source text", never
+  "unrestricted".
+x-schema-version: "1.0.0"
+type: object
+additionalProperties: false
+
+properties:
+  date_from:
+    type: ["string", "null"]
+    format: date
+    pattern: '^\d{4}-\d{2}-\d{2}$'
+    description: ISO-8601 start date (YYYY-MM-DD) of this regime when explicitly stated in the note, else null.
+
+  mode:
+    type: string
+    enum:
+      - closed
+      - open_with_limits
+      - open
+      - recommended
+      - not_stated
+    description: Operational state of the targeted activity or setting during this regime.
+
+  restricted_hours_from:
+    type: ["string", "null"]
+    pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+    description: >
+      24-hour HH:MM start of the daily window in which the activity is NOT allowed
+      (curfew start or venue closing time). When restricted_hours_from < restricted_hours_until,
+      the window lies inside a single calendar day (e.g. 00:00-05:00).
+
+  restricted_hours_until:
+    type: ["string", "null"]
+    pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+    description: 24-hour HH:MM end of the daily restricted window, else null.
+
+  reserved_hours_from:
+    type: ["string", "null"]
+    pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+    description: 24-hour HH:MM start of a daily window reserved for a target group (e.g. 65+ shopping hours), else null.
+
+  reserved_hours_until:
+    type: ["string", "null"]
+    pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+    description: 24-hour HH:MM end of the daily reserved window, else null.
+
+  channel_limit:
+    type: string
+    enum:
+      - none
+      - takeaway_only
+      - outdoor_only
+      - remote_or_online_only
+      - other
+    description: Channel or delivery restriction applied to open venues/services.
+
+  access_condition:
+    type: array
+    items:
+      type: string
+      enum:
+        - vaccination_certificate
+        - recovery_certificate
+        - negative_test
+        - other_certificate
+    uniqueItems: true
+    description: Proof/certificate conditions required for entry or participation.
+
+  density_m2_per_person:
+    type: ["number", "null"]
+    minimum: 0
+    description: Minimum floor area required per person in square metres (m2/person).
+
+  capacity_percent:
+    type: ["number", "null"]
+    minimum: 0
+    maximum: 100
+    description: >
+      Permitted share of normal capacity (0-100). For school measures this represents
+      attendance share; for teleworking measures this represents on-site workforce share.
+
+  group_size_max:
+    type: ["integer", "null"]
+    minimum: 0
+    description: Maximum number of persons allowed (gatherings, events, tables); 0 means all such events are banned.
+
+  age_min:
+    type: ["integer", "null"]
+    minimum: 0
+    maximum: 130
+    description: Lower age bound (inclusive, years) of the targeted population group.
+
+  age_max:
+    type: ["integer", "null"]
+    minimum: 0
+    maximum: 130
+    description: Upper age bound (inclusive, years) of the targeted population group.
+
+  risk_group:
+    type: ["string", "null"]
+    description: Named clinical or demographic risk group (e.g. "immunocompromised", "elderly").
+
+  education_levels:
+    type: array
+    items:
+      type: string
+      enum:
+        - daycare
+        - primary
+        - secondary
+        - higher_education
+        - all
+    uniqueItems: true
+    description: Affected educational levels.
+
+  sectors:
+    type: array
+    items:
+      type: string
+    description: Named economic sectors affected by the measure.
+
+  settings:
+    type: array
+    items:
+      type: string
+      enum:
+        - unspecified
+        - homes
+        - businesses_and_services
+        - educational
+        - nursing_and_care_homes
+        - health_care
+        - leisure_social_cultural_faith
+        - outdoor_public_spaces
+        - domestic_public_transport
+        - accommodation
+        - points_of_entry
+        - other
+    uniqueItems: true
+    description: Affected physical/social settings (aligned with WHO PHSM settings).
+
+  geographic_scope:
+    type: ["string", "null"]
+    description: Places or sub-national areas explicitly named in the note text, else null.
+
+  min_municipality_population:
+    type: ["integer", "null"]
+    minimum: 0
+    description: Population threshold when the measure applies only to municipalities above this size.
+
+  exemptions:
+    type: array
+    items:
+      type: string
+    description: Exempted groups, activities, or cases explicitly mentioned in the text.
+
+  evidence:
+    type: ["string", "null"]
+    description: Short verbatim quote from the source text supporting this regime.
+
+  # Provenance and audit metadata attached during extraction/post-processing
+  note_date:
+    type: ["string", "null"]
+    format: date
+    pattern: '^\d{4}-\d{2}-\d{2}$'
+    description: Publication/entry date of an OxCGRT dated note when attached to an interval record.
+
+  regime_no:
+    type: ["integer", "null"]
+    minimum: 0
+    description: Zero-based index of this regime within its parent record.
+
+  model:
+    type: ["string", "null"]
+    description: Identifier of the extractor or LLM model that produced this regime.
+
+  grounding_flags:
+    type: ["string", "null"]
+    description: Semicolon-separated list of numeric/time tokens not verified verbatim in the source text (review flag).
+
+  repair_flag:
+    type: ["string", "null"]
+    description: Name of any deterministic post-extraction repair applied (e.g. closing_time_phrased_as_open_until).
+
+  extra_json:
+    type: ["string", "null"]
+    description: JSON-encoded stray keys returned by an LLM extractor, retained for audit but unused downstream.
+
+required:
+  - mode

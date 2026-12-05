@@ -1,0 +1,23 @@
+# Python build / caches / virtualenvs
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+dist/
+build/
+uv.lock
+
+# OS artifacts
+.DS_Store
+
+# Raw inputs, caches, geography downloads, and generated outputs (fetch locally via CLI)
+inputs/
+outputs/
+
+# PanSim simulator C++ patches and extension specs (maintained separately)
+pansim_patch/
+docs/PANSIM_NPI_EXTENSION_SPEC.md
