@@ -1,13 +1,14 @@
 """Regression and edge-case tests across all modules and CLI commands."""
 from __future__ import annotations
 
+import io
 import json
 from pathlib import Path
 
 import pandas as pd
 import pytest
 
-from aurorai_npi import cli, common, extract, ingest, standardise, validate
+from aurorai_npi import cli, common, extract, geography, ingest, standardise, validate
 from aurorai_npi.export_pansim import ExportOptions, export
 
 FX = Path(__file__).parent / "fixtures"
@@ -257,3 +258,51 @@ def test_cli_version_schema_and_validate_commands(capsys: pytest.CaptureFixture[
     with pytest.raises(SystemExit) as exc_bad:
         cli.main(["validate", "--pansim-json", str(bad_json), "--out", str(tmp_path / "val")])
     assert exc_bad.value.code == 1
+
+
+def test_build_geography_skips_missing_tr_lau_sheet_and_preserves_utf8(tmp_path: Path) -> None:
+    """Regression test: TR is absent from Eurostat EU-27 LAU xlsx, and GISCO CSV must decode as UTF-8."""
+    nuts_csv = "NUTS_ID,NUTS_NAME,CNTR_CODE\nTR100,İstanbul,TR\nES111,A Coruña,ES\nHU110,Budapest,HU\n".encode()
+    xl_buf = io.BytesIO()
+    with pd.ExcelWriter(xl_buf, engine="openpyxl") as writer:
+        pd.DataFrame(
+            [
+                {
+                    "NUTS 3 CODE": "HU110",
+                    "LAU CODE": "13578",
+                    "LAU NAME NATIONAL": "Budapest",
+                    "POPULATION": "1723836",
+                    "DEGURBA": "1",
+                }
+            ]
+        ).to_excel(writer, sheet_name="HU", index=False)
+    xl_bytes = xl_buf.getvalue()
+
+    class FakeResp:
+        def __init__(self, content: bytes) -> None:
+            self.content = content
+            # Simulate requests' ISO-8859-1 fallback when server omits charset
+            self.text = content.decode("latin-1")
+
+        def raise_for_status(self) -> None:
+            return None
+
+    class FakeSession:
+        def get(self, url: str, timeout: int = 60) -> FakeResp:
+            if "NUTS_AT_2021" in url:
+                return FakeResp(nuts_csv)
+            if "EU-27-LAU" in url:
+                return FakeResp(xl_bytes)
+            raise AssertionError(f"unexpected url: {url}")
+
+    out1 = geography.build_geography(tmp_path / "g1", countries=("HU", "TR"), with_catalonia=False, session=FakeSession())
+    nuts = pd.read_csv(out1 / "nuts_2021.csv", dtype=str)
+    assert set(nuts["name"]) == {"İstanbul", "A Coruña", "Budapest"}
+    lau = pd.read_csv(out1 / "lau_hierarchy.csv", dtype=str)
+    assert list(lau["country"]) == ["HU"]
+
+    # Also works cleanly when ALL requested countries have no EU-27 LAU sheet
+    out2 = geography.build_geography(tmp_path / "g2", countries=("TR",), with_catalonia=False, session=FakeSession())
+    lau2 = pd.read_csv(out2 / "lau_hierarchy.csv", dtype=str)
+    assert len(lau2) == 0 and "lau_code" in lau2.columns
+

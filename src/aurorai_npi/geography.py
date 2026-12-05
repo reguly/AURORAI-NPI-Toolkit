@@ -39,7 +39,7 @@ def build_geography(
 
     r_nuts = s.get(GISCO_NUTS_URL, timeout=90)
     r_nuts.raise_for_status()
-    nuts = pd.read_csv(io.StringIO(r_nuts.text))
+    nuts = pd.read_csv(io.BytesIO(r_nuts.content), encoding="utf-8-sig")
     nuts = nuts.rename(columns={"NUTS_ID": "nuts_id", "NUTS_NAME": "name", "CNTR_CODE": "country"})
     nuts["level"] = nuts["nuts_id"].str.len() - 2
     nuts[["nuts_id", "name", "level", "country"]].to_csv(out / "nuts_2021.csv", index=False)
@@ -47,47 +47,21 @@ def build_geography(
     r_xl = s.get(EUROSTAT_LAU_NUTS_URL, timeout=180)
     r_xl.raise_for_status()
     xf = pd.ExcelFile(io.BytesIO(r_xl.content))
+    available_sheets = set(xf.sheet_names)
     frames = []
+    missing_lau: list[str] = []
     for c in countries:
+        if c not in available_sheets:
+            missing_lau.append(c)
+            continue
         d = xf.parse(c, dtype=str)
         d["country"] = c
         frames.append(d)
-    h = pd.concat(frames).rename(
-        columns={
-            "NUTS 3 CODE": "nuts3",
-            "LAU CODE": "lau_code",
-            "LAU NAME NATIONAL": "lau_name",
-            "POPULATION": "population_2021",
-            "DEGURBA": "degurba",
-        }
-    )
-    h["nuts2"], h["nuts1"], h["nuts0"] = h.nuts3.str[:4], h.nuts3.str[:3], h.nuts3.str[:2]
-    h["population_2021"] = pd.to_numeric(h["population_2021"], errors="coerce")
-    h["comarca_id"] = ""
-    h["comarca_name"] = ""
-    if with_catalonia and "ES" in countries:
-        r_nodes = s.get(IDESCAT_NODES, timeout=60)
-        r_nodes.raise_for_status()
-        nodes = pd.DataFrame(r_nodes.json()["fitxes"]["v"])
-
-        def one(mid: str) -> tuple[str, str, str]:
-            for _ in range(3):
-                try:
-                    resp = s.get(IDESCAT_MUN.format(id=mid), timeout=60)
-                    resp.raise_for_status()
-                    cols = resp.json()["fitxes"]["cols"]["col"]
-                    d = {x["scheme"]: x for x in cols}
-                    return mid[:5], d["com"]["id"], d["com"]["content"]
-                except Exception:
-                    time.sleep(1)
-            return mid[:5], "", ""
-
-        with ThreadPoolExecutor(8) as ex:
-            cm = pd.DataFrame(list(ex.map(one, nodes["id"])), columns=["lau_code", "comarca_id", "comarca_name"])
-        cm.to_csv(out / "catalonia_comarca_municipality.csv", index=False)
-        h = h.drop(columns=["comarca_id", "comarca_name"]).merge(cm, on="lau_code", how="left")
-        h.loc[h.country != "ES", ["comarca_id", "comarca_name"]] = ""
-        h[["comarca_id", "comarca_name"]] = h[["comarca_id", "comarca_name"]].fillna("")
+    if missing_lau:
+        print(
+            f"note: no LAU sheet for {', '.join(missing_lau)} in Eurostat EU-27 LAU workbook "
+            "(NUTS 2021 codes from GISCO are still included in nuts_2021.csv)"
+        )
     cols = [
         "country",
         "nuts0",
@@ -101,6 +75,45 @@ def build_geography(
         "population_2021",
         "degurba",
     ]
+    if not frames:
+        pd.DataFrame(columns=cols).to_csv(out / "lau_hierarchy.csv", index=False)
+        return out
+    h = pd.concat(frames, ignore_index=True).rename(
+        columns={
+            "NUTS 3 CODE": "nuts3",
+            "LAU CODE": "lau_code",
+            "LAU NAME NATIONAL": "lau_name",
+            "POPULATION": "population_2021",
+            "DEGURBA": "degurba",
+        }
+    )
+    h["nuts2"], h["nuts1"], h["nuts0"] = h.nuts3.str[:4], h.nuts3.str[:3], h.nuts3.str[:2]
+    h["population_2021"] = pd.to_numeric(h["population_2021"], errors="coerce")
+    h["comarca_id"] = ""
+    h["comarca_name"] = ""
+    if with_catalonia and "ES" in countries and "ES" in available_sheets:
+        r_nodes = s.get(IDESCAT_NODES, timeout=60)
+        r_nodes.raise_for_status()
+        nodes = pd.DataFrame(r_nodes.json()["fitxes"]["v"])
+
+        def one(mid: str) -> tuple[str, str, str]:
+            for _ in range(3):
+                try:
+                    resp = s.get(IDESCAT_MUN.format(id=mid), timeout=60)
+                    resp.raise_for_status()
+                    cols_res = resp.json()["fitxes"]["cols"]["col"]
+                    d = {x["scheme"]: x for x in cols_res}
+                    return mid[:5], d["com"]["id"], d["com"]["content"]
+                except Exception:
+                    time.sleep(1)
+            return mid[:5], "", ""
+
+        with ThreadPoolExecutor(8) as ex:
+            cm = pd.DataFrame(list(ex.map(one, nodes["id"])), columns=["lau_code", "comarca_id", "comarca_name"])
+        cm.to_csv(out / "catalonia_comarca_municipality.csv", index=False)
+        h = h.drop(columns=["comarca_id", "comarca_name"]).merge(cm, on="lau_code", how="left")
+        h.loc[h.country != "ES", ["comarca_id", "comarca_name"]] = ""
+        h[["comarca_id", "comarca_name"]] = h[["comarca_id", "comarca_name"]].fillna("")
     h[cols].to_csv(out / "lau_hierarchy.csv", index=False)
     return out
 
