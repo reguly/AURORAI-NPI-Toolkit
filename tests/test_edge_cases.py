@@ -423,3 +423,21 @@ def test_build_geography_skips_missing_tr_lau_sheet_and_preserves_utf8(tmp_path:
     lau2 = pd.read_csv(out2 / "lau_hierarchy.csv", dtype=str)
     assert len(lau2) == 0 and "lau_code" in lau2.columns
 
+
+
+def test_location_type_ids_do_not_collide() -> None:
+    """Proposed types (gym, accommodation) must not reuse a type the stock inputs use: 15 is the tourist/commuter box."""
+    from aurorai_npi.export_pansim import LOCTYPE_TO_NPI
+
+    lt = common.cfg_json("pansim_location_types.json")
+    stock, proposed = set(lt["stock"]), set(lt["proposed_by_extension"])
+    assert "15" in stock and not stock & proposed
+    emap = common.cfg_csv("pansim_export_map.csv")
+    for _, row in emap.iterrows():
+        types = {t.strip() for t in str(row["location_types"]).split(",") if t.strip() and t.strip() != "nan"}
+        if row["availability"] == "typed+inputs":
+            assert types <= proposed, row["npi_id"]
+        elif row["npi_id"] != "SOC-CRT":
+            assert types <= stock, row["npi_id"]
+    assert {str(t) for t in LOCTYPE_TO_NPI} <= stock | proposed
+    assert 15 not in LOCTYPE_TO_NPI

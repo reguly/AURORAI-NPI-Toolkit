@@ -42,7 +42,7 @@ LOCTYPE_TO_NPI = {
     44: "SOC-SCH-HE",
     4: "SOC-WRK-CLS",
     13: "SOC-WRK-CLS",
-    15: "SOC-GYM",
+    17: "SOC-GYM",  # proposed type; 15 is PanSim's tourist/commuter box
     16: "SOC-ACC",
     3: "SOC-SCH",
     33: "SOC-SCH",

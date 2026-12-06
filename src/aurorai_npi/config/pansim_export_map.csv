@@ -3,7 +3,7 @@ SOC-ENT,closure,6,,stock,closure of cinema/theatre/concert type 6 (HU file encod
 SOC-EVT,closure,"6,9",,stock,events: size-class types 6 and 9
 SOC-RST,closure,5,,stock,restaurants/pubs: type 5; partial measures (capacity share; closing hours; certificate) only with --target typed
 SOC-SHP,closure,"7,8",,stock,non-essential shops: types 7 and 8 (type 8 also holds gyms)
-SOC-GYM,closure,15,,typed+inputs,needs gym type 15 in locationTypes.json and the locations; fallback: --gym-fallback-type 8 (shops)
+SOC-GYM,closure,17,,typed+inputs,needs gym type 17 in locationTypes.json and the locations (15 is taken by the tourist/commuter boxes); fallback: --gym-fallback-type 8 (shops)
 SOC-REL,closure,9,,stock,places of worship type 9
 SOC-VIS,closure,22,,stock,visiting restrictions in care homes: type 22 (HU encoding)
 SOC-ACC,closure,16,,typed+inputs,accommodation type 16 must exist in locationTypes.json and the locations
@@ -19,7 +19,7 @@ PPM-MSK,masks,,,stock,legacy masks multiplier is inverted (models removal); sett
 SOC-WRK-CLS,closure,"4,13",,typed,closing type 4 keeps workers home only with --target typed (enforceForWorkers); needs essential flags on workplaces
 SOC-WRK-TEL,teleworking,,,typed,teleworking share (1 - on-site share); workers of essential workplaces exempt
 SOC-ELD,stay_home_age,,,typed,stayHome with an age target; allowed location types from --params allow_location_types
-SOC-CRT,access_certificate,"5,6,15",,typed,accessCertificate: vaccinated (or recovered) only; negative-test access not modelled
+SOC-CRT,access_certificate,"5,6,17",,typed,accessCertificate: vaccinated (or recovered) only; negative-test access not modelled
 SOC-OCC,capacity,,,typed,capacityLimit: share of normal occupancy only (absolute caps not supported)
 ACF-QUA,quarantine_policy,2,,stock,quarantine policy level (0 none .. 4 + school)
 ACF-TST,testing,,,stock,testing probability vector must be calibrated

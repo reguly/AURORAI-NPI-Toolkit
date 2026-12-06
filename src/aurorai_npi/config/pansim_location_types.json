@@ -14,13 +14,14 @@
   "12": "hospital",
   "13": "night-shift workplace",
   "14": "health centre",
+  "15": "tourist and commuter boxes outside the modelled area (agent type 9 schedules; in the Szeged locations, not in locationTypes.json)",
   "22": "nursing home",
   "33": "classroom",
   "44": "university"
  },
  "proposed_by_extension": {
-  "15": "gym / fitness / indoor sports centre",
-  "16": "accommodation (hotel, guest house)"
+  "16": "accommodation (hotel, guest house)",
+  "17": "gym / fitness / indoor sports centre"
  },
- "note": "IDs 15-21 are unused in stock PanSim. 15/16 are proposals; they only exist if the synthetic-population inputs carry such locations."
+ "note": "Type 15 is used by the stock inputs (tourist/commuter boxes) although locationTypes.json does not list it. IDs 16-21 are unused in stock PanSim; 16/17 are proposals and only exist if the synthetic-population inputs carry such locations."
 }

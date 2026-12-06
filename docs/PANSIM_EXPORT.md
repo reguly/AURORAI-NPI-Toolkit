@@ -11,7 +11,7 @@ The former `patched` target (rule names `Teleworking`, `Capacity`, `StayHomeAge`
 
 Legacy rules: PanSim has 10 named rules (Masks, Curfew, HolidayMode, QuarantineImmune, LockdownNonvacc, QuarantinePolicy, SchoolAgeRestriction, ExposeToMutation, ReduceMovement, TestingProb); any other name closes the listed location types (at most 9 per rule). The exporter writes `afterDays` rules: `threshold = threshold2 = (start - day0)` (`threshold2` is the variant index for ExposeToMutation), `openAfter = (end - start + 1)` days, `closeAfter = -1`. Typed rules use `dateRange` triggers with the same days.
 
-Validation: `aurorai-npi validate --pansim-json <file>` checks either format against `schemas/pansim_closure_rules.schema.yaml`. The authoritative check is PanSim's rule reader (`npiReaderTests <file>` in a PanSim build with tests). The typed Hungarian export of the reference run and a regional Spanish export (260 rules, 26 region codes) both pass it and run in PanSim. Regions file check on the Szeged population (81,411 locations, `pansim-regions --crs EPSG:23700 --axis-order yx`): all locations placed (81,374 in Szeged 33367), and in a one-week PanSim run, rules act only on their regions: venues (types 5, 6, 10) closed with scope `33367` empty in Szeged only while that rule is active, and not by a rule scoped to `13383;34245` (Domaszék, Algyő); a curfew scoped to `13383` and one scoped to `HU-jaras-074` (Mórahalmi district) confine only the agents living there; universities closed with scope `HU333` keep only their staff (closures keep workers home only for type 4). A code absent from the file stops PanSim with an error.
+Validation: `aurorai-npi validate --pansim-json <file>` checks either format against `schemas/pansim_closure_rules.schema.yaml`. The authoritative check is PanSim's rule reader (`npiReaderTests <file>` in a PanSim build with tests). The typed Hungarian export of the reference run and a regional Spanish export (260 rules, 26 region codes) both pass it and run in PanSim. Regions file check on the Szeged population (81,411 locations, `pansim-regions --crs EPSG:23700 --axis-order yx`): all locations placed (81,374 in Szeged 33367), and in a one-week PanSim run, rules act only on their regions: venues (types 5, 6, 10) closed with scope `33367` empty in Szeged only while that rule is active, and not by a rule scoped to `13383;34245` (Domaszék, Algyő); a curfew scoped to `13383` and one scoped to `HU-jaras-074` (Mórahalmi district) confine only the agents living there; universities closed with scope `HU333` keep only their staff (a worker stays home from a closed workplace only while a rule listing type 4 is active). A code absent from the file stops PanSim with an error.
 
 ## Mapping (config/pansim_export_map.csv)
 
@@ -21,7 +21,7 @@ Validation: `aurorai-npi validate --pansim-json <file>` checks either format aga
 | SOC-EVT | closure | 6,9 | stock | closeLocations | events: size-class types 6 and 9 |
 | SOC-RST | closure | 5 | stock | closeLocations; partial: capacityLimit, openingHours, accessCertificate | restaurants/pubs: type 5 |
 | SOC-SHP | closure | 7,8 | stock | closeLocations | non-essential shops: types 7 and 8 (type 8 also holds gyms) |
-| SOC-GYM | closure | 15 | typed+inputs | closeLocations | needs gym type 15 in the inputs; fallback `--gym-fallback-type 8` |
+| SOC-GYM | closure | 17 | typed+inputs | closeLocations | needs gym type 17 in the inputs (15 is PanSim's tourist/commuter box); fallback `--gym-fallback-type 8` |
 | SOC-REL | closure | 9 | stock | closeLocations | places of worship type 9 |
 | SOC-VIS | closure | 22 | stock | closeLocations | care-home visiting restrictions: type 22 (HU encoding) |
 | SOC-ACC | closure | 16 | typed+inputs | closeLocations | accommodation type 16 must exist in the inputs |
@@ -34,7 +34,7 @@ Validation: `aurorai-npi validate --pansim-json <file>` checks either format aga
 | SOC-WRK-CLS | closure | 4,13 | typed | closeLocations with enforceForWorkers | needs essential flags on workplaces |
 | SOC-WRK-TEL | teleworking | - | typed | teleworking | share = 1 - on-site share; essential workplaces exempt |
 | SOC-ELD | stay_home_age | - | typed | stayHome | target ages; allowed location types from `--params` |
-| SOC-CRT | access_certificate | 5,6,15 | typed | accessCertificate | vaccinated, or vaccinated or recovered |
+| SOC-CRT | access_certificate | 5,6,17 | typed | accessCertificate | vaccinated, or vaccinated or recovered |
 | SOC-OCC | capacity | - | typed | capacityLimit | share basis only |
 | ACF-QUA | quarantine_policy | 2 | stock | quarantinePolicy | level 0-4 |
 | ACF-TST | testing | - | stock | testingProbabilities | six probabilities, calibrated |
@@ -42,7 +42,7 @@ Validation: `aurorai-npi validate --pansim-json <file>` checks either format aga
 | SOC-HVS, SOC-PTR, SOC-PTR-CAP, SOC-CAP | unsupported | - | none | - | no mechanism in PanSim (home visits, public transport, gathering size caps) |
 | SOC-INT | unsupported | - | none | - | regional travel restrictions: PanSim has regional rules but no travel between regions |
 
-Availability: `stock` works with both targets; `typed` needs `--target typed`; `typed+inputs` also needs location types 15 (gym) or 16 (accommodation) in the synthetic-population inputs; `none` has no PanSim mechanism.
+Availability: `stock` works with both targets; `typed` needs `--target typed`; `typed+inputs` also needs location types 17 (gym) or 16 (accommodation) in the synthetic-population inputs (type 15 is taken: the stock inputs use it for the tourist and commuter boxes); `none` has no PanSim mechanism.
 
 ## Decision order for every record (one report row per decision)
 

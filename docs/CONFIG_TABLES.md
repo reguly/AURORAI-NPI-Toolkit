@@ -8,7 +8,7 @@ All mappings are data, not code. Edit the CSVs, run the tests, regenerate the ou
 | `rmd_to_npi.csv` | RMD (level 2, level 3) -> npi_id; `match` exact|wildcard (`*`); `refine` (`hours->SOC-CUR`: a stay-at-home record with extracted curfew hours becomes SOC-CUR) | RMD terminology changes or a pair is mis-mapped |
 | `oxcgrt_map.csv` | OxCGRT indicator and level -> npi_id | OxCGRT semantics change |
 | `pansim_export_map.csv` | npi_id -> PanSim rule kind, location types, default parameter, availability | PanSim gains a mechanism |
-| `pansim_location_types.json` | stock location type ids and the proposed 15 (gym) and 16 (accommodation) | location types change |
+| `pansim_location_types.json` | stock location type ids (15: tourist/commuter boxes) and the proposed 16 (accommodation) and 17 (gym) | location types change |
 | `geo_name_map.csv` | RMD sub-national names (ES autonomous communities, BE provinces/regions, IT regions) -> NUTS code | new country or name variants |
 | `country_iso2.json` | RMD country name -> ISO2 | never |
 | `conversion_rules_documented.csv` | documentation of OxCGRT level conversion (not read by code) | for reference |
