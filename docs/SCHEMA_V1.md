@@ -40,7 +40,7 @@ One record = one measure (RMD row) or one constant-level interval (OxCGRT) or on
 | geo_resolution_needed | string | Why the scope could not be pinned to codes (unmapped name, unresolved places, missing region name) |
 | lau_codes_resolved / lau_names_unresolved | string | Partial LAU resolution of free-text places; leftovers need manual or LLM resolution |
 | pansim_grade | A-E,X | A represented; B proxy/coarse; C missing but should be added; D missing, optional; E handled by another layer; X out of scope (record only). From config/npi_catalogue.csv |
-| mechanism_status | string | What PanSim can do today: stock / needs patch / throws / spec-only |
+| mechanism_status | string | What PanSim can do today (from `npi_catalogue.csv`): stock / typed rule / not representable / other layer |
 | regimes_json | JSON list | Typed parameters, one object per dated regime (see below) |
 | pansim_params_json | JSON | Explicit PanSim parameters for model_input records (curfew window, age limit, location types, raw parameter) |
 

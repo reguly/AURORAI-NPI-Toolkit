@@ -1,5 +1,7 @@
 # NPI standardisation, round 2: schema v1, use cases and findings
 
+> Status note (6 December 2026): the PanSim patch referred to below was superseded by typed intervention rules in PanSim; see docs/KNOWN_ISSUES.md (PanSim section) and docs/PANSIM_EXPORT.md. The text below is kept as written.
+
 Companion to `NPI_STANDARDISATION_AND_PANSIM_GAP.md` (round 1) and `PANSIM_NPI_EXTENSION_SPEC.md` (PanSim changes and patch).
 
 ## 1. Schema v1 (changes from v0)

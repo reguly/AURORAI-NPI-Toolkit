@@ -11,17 +11,18 @@
 8. **No compliance data for Hungary, Belgium or Türkiye.** The Imperial/YouGov tracker covers ES, IT and BR only, so adherence (voluntary, partial) is a parameter to choose, not a measurement. Do not use the CoMix aggregation attempted earlier (unreliable).
 9. RMD ends 2022-09-30 and OxCGRT 2022-12-31; `horizon_end` defaults to 2022-12-31.
 
-## PanSim (stock source read on reguly/pansim main, December 2026)
-1. **Workplace closure is a no-op for workers**: the closed-destination test is skipped for the workplace type in both event-selection branches.
-2. **Curfew acts only at the single step equal to curfewBegin** and confines agents until midnight; windows starting 00:00-05:59 cannot be represented. `curfewEnd` only matters for shift workers.
-3. **The Masks rule is inverted**: it multiplies infectiousness of all non-home locations by the parameter while active. The HU file uses 1.25 from 2022-03-07, the day the RMD mask mandate ended. All mask setups need recalibration under a setting-scoped rule.
-4. Location `capacity` is loaded but unused; gyms share type 8 with shops; there is no transport, accommodation or home-visit mechanism; rules are global (no geography).
-5. Questions for the PanSim authors: is the workplace exemption intentional; what was the 1.25 mask rule meant to do; day 0 of the Hungarian file (rule thresholds match 2020-09-23, README `--startDate 267` would give 24 Sep); age thresholds per school level.
-6. **The patch has not been compiled.** It applies cleanly (`git apply --check`) to reguly/pansim main and was checked for bracket balance only (no C++ compiler in the authoring sandbox). Stock setters (`toggleCurfew`, `setSchoolAgeRestriction`) live in `include/simulation.h` as one-line forwards; the patch puts its setters in the movement policy class. `curfewBegin`/`curfewEnd` are converted from minutes to time steps in `planLocations`: check `curfewStaySteps` against that conversion.
-7. Spec-only (needs changes to `closuresFormat.h` / `locationsFormat.h`): region scope, opening-hours windows, channel limits, adherence. The rule struct has exactly eight fields (name, conditionType, threshold, threshold2, parameter, closeAfter, openAfter, locationTypesToClose), which is why new rules are driven by `parameter` strings.
+## PanSim (status 6 December 2026)
+The PanSim side was implemented in PanSim itself, not with the earlier patch: branch `npi-extension` (typed rules, new interventions, fixes, tests) and `npi-phase3` (opening hours, regional scope, adherence) of github.com/khbence/pansim. PanSim `docs/INTERVENTIONS.md` is the reference, and `docs/CLOSURE_RULES_MIGRATION.md` lists what changed for existing rule files. Use `--target typed` to export for it.
+1. **Workplace closure for workers**: legacy closures still do not keep workers home (calibrated runs unchanged); typed `closeLocations` does (`enforceForWorkers`, default), which needs essential flags on workplaces.
+2. **Curfew**: legacy curfews still confine agents all day for windows inside one day; typed curfews honour them, and regional curfews apply side by side. For all rules, an ended curfew no longer holds agents every morning.
+3. **The Masks rule is inverted** (legacy, kept as `masksLegacy`). The typed `masks` rule is setting-scoped with an unmasked baseline: mask setups need recalibration.
+4. Share-based capacity limits, teleworking, targeted stay-home, certificates and opening hours exist as typed rules. Not representable: absolute capacity caps, channel limits (outdoor-only, takeaway), home visits, public transport, travel between regions. Gyms (type 15) and accommodation (16) need input data.
+5. Still open with the PanSim authors: day 0 of the Hungarian file (rule thresholds match 2020-09-23, README `--startDate 267` would give 24 Sep); age thresholds per school level; what the 1.25 mask rule was meant to do. The workplace question is settled by the typed option.
+6. **The NPI extension patch is superseded** and must not be applied. PanSim reads its rule names (`Capacity`, `Teleworking`, ...) as generic closures, so the exporter rejects `--target patched`.
+7. Region scope needs a `--regions` file mapping PanSim location IDs to region codes (at most 64 codes per rule file). Building it from the synthetic population (location coordinates or LAU membership) is outside this toolkit.
 
 ## Toolkit
-1. The exporter writes `afterDays` rules only (no `hospitalizedFraction` / `newDeadFraction`).
+1. The exporter writes date-range rules only (no `hospitalizedFraction` / `newDeadFraction` triggers).
 2. School age thresholds (daycare 3, primary 6, secondary 14) are defaults, not facts.
-3. Regional exports (Catalonia, Anoia) are skipped until PanSim has region scope.
+3. Regional records are exported only with `--target typed --regional`; PanSim then needs a `--regions` file for the codes (see PanSim item 7).
 4. The WHO PHSM vocabulary is stored as level-2 names only; the mapping of all 50 types to WHO settings is partial.

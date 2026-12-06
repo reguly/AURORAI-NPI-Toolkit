@@ -1,5 +1,7 @@
 # Standardising NPIs for AURORAI: data sources, a standard record, and what PanSim can and cannot take
 
+> Status note (6 December 2026): this is the round-1 analysis. The PanSim gaps it lists were since addressed in PanSim itself (typed intervention rules; see docs/KNOWN_ISSUES.md, PanSim section, and docs/PANSIM_EXPORT.md). The text below is kept as written.
+
 Prepared for PPKE / WP4 (technical meeting #2, item 3). Everything below was retrieved or computed in this session; items marked *to confirm* need a human decision or the PanSim authors.
 
 ## 1. Answers in brief

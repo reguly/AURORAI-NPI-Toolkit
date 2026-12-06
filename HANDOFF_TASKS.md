@@ -14,10 +14,12 @@ Context: AURORAI WP4 (PPKE) needs a reproducible tool that turns public NPI sour
 7. Improve place resolution: use the parent region (NUTS2/province) to disambiguate homonyms, handle Basque/Galician/Valencian spellings, add Türkiye provinces. **Accept:** report resolved/unresolved counts per country; no wrong-LAU matches on a 50-record hand check.
 
 ## P1: PanSim side (needs a C++ toolchain)
-8. Build `pansim_patch/pansim_npi_extension.patch` on CPU and CUDA; run the Hungarian baseline with no new rules: output must be identical to unpatched. **Accept:** CI job with the comparison.
-9. Test each new rule (docs/PANSIM_NPI_EXTENSION_SPEC.md section 12): curfew 00:00-05:00, workplace closure with essential flags, MasksSetting on/off exactness, Capacity thinning mean occupancy, throwing stubs raise at construction. **Accept:** regression tests in the PanSim repo (or a fork), results written to docs/.
-10. Add region scope: optional `scope` on rules and `region` ids on locations (`closuresFormat.h`, `locationsFormat.h`), per docs/PANSIM_NPI_EXTENSION_SPEC.md section 2; then lift the "sub-national skipped" rule in `export`. **Accept:** Catalonia/Anoia rule file applied only to Anoia locations.
-11. Opening-hours windows, channel limits and adherence (spec-only today). Implement where the mechanism is clear; throw where not. **Accept:** spec updated; tests.
+Status 6 December 2026: items 8-11 were done in PanSim itself instead of with the patch (branches `npi-extension`, `npi-phase3` of khbence/pansim; PanSim `docs/NPI_EXTENSION_PLAN.md`). The exporter has `--target typed` and `--regional`; `--target patched` is rejected.
+
+8. ~~Build the patch~~ Done differently: typed rules in PanSim; legacy rule files give byte-identical output (golden regression on CPU and GPU, 34 scenarios). **Accept:** met (CTest `npi_golden_cpu`, `npi_golden_gpu`).
+9. Done: behaviour tests of every typed intervention on a fixture population (PanSim `test/npi/behaviour`, 18 tests), reader tests, inertness tests. **Accept:** met.
+10. Done: `scope` on typed rules with a `--regions` file (instead of a field in the locations file); `export-pansim --target typed --regional` writes the scope. Remaining: a `--regions` file for a real synthetic population (location to NUTS/LAU), e.g. for Catalonia/Anoia.
+11. Done for opening hours and adherence; channel limits remain not representable (rejected with the reason in the exporter report).
 12. Confirm the open questions with the PanSim authors (docs/KNOWN_ISSUES.md, PanSim section 5) and record answers in the docs.
 
 ## P2: toolkit features

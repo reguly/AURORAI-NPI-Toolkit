@@ -38,7 +38,7 @@ Writes `npi_standard_records.csv`, `npi_regimes.csv`, `ox_level_intervals.csv`, 
 aurorai-npi export-pansim --records outputs/run/npi_standard_records.csv --country HU --day0 2020-09-23 \
     --target stock --params examples/calibration_params.example.json --out outputs/run/pansim/HU_stock_rules.json
 ```
-Options: `--target stock|patched`, `--sources auto|rmd|oxcgrt|pansim`, `--partial-policy skip|full`, `--gym-fallback-type 8`, `--horizon-end`. The report `<out>.report.csv` has one row per decision (emitted/skipped, reason, rule kind, note). See docs/PANSIM_EXPORT.md.
+Options: `--target stock|typed` (`patched` is superseded and rejected), `--regional` (typed: sub-national records with a region scope), `--sources auto|rmd|oxcgrt|pansim`, `--partial-policy skip|full`, `--gym-fallback-type 8`, `--horizon-end`. The report `<out>.report.csv` has one row per decision (emitted/skipped, reason, rule kind, note). See docs/PANSIM_EXPORT.md.
 `--day0` is the calendar date of simulation day 0 of the PanSim run you are targeting (Hungarian file: 2020-09-23, to be confirmed with the PanSim authors).
 
 ## 4. Reverse direction, validation, and schemas
