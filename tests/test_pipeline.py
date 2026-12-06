@@ -158,13 +158,15 @@ def test_anoia_records_get_lau_codes(records):
 
 
 # ---- export -----------------------------------------------------------------------------------------------------------------
-def test_export_hu_stock_vs_patched(records):
+def test_export_hu_stock_vs_typed(records):
     stock, rep_s = export(records, ExportOptions(day0=HU_DAY0, country="HU", target="stock"))
-    patched, rep_p = export(records, ExportOptions(day0=HU_DAY0, country="HU", target="patched"))
+    typed, rep_t = export(records, ExportOptions(day0=HU_DAY0, country="HU", target="typed"))
     cur_s = [r for r in stock["rules"] if r["name"] == "Curfew"]
-    cur_p = [r for r in patched["rules"] if r["name"] == "Curfew"]
+    cur_t = [r for r in typed["rules"] if r["type"] == "curfew"]
     assert {r["parameter"] for r in cur_s} == {"2000-0500", "2200-0500", "2300-0500"}
-    assert "0000-0500" in {r["parameter"] for r in cur_p}                       # midnight windows only with the patch
+    assert ("00:00", "05:00") in {(r["from"], r["until"]) for r in cur_t}      # windows inside one day only with typed rules
+    assert validate.validate_pansim_rules(typed) == [] and validate.validate_pansim_rules(stock) == []
+    assert (rep_t["decision"] == "emitted").sum() >= (rep_s["decision"] == "emitted").sum()
     assert any("calendar day" in x for x in rep_s["reason"])                    # and the skip is explained
     assert set(rep_s["decision"]) <= {"emitted", "skipped"} and (rep_s["decision"] == "skipped").sum() > 0
     assert all(r["closeAfter"] == -1 and r["conditionType"] == "afterDays" for r in stock["rules"])
@@ -201,7 +203,7 @@ def test_voluntary_and_regional_records_are_not_exported(records):
     es = records[records.country == "ES"]
     rules, rep = export(es, ExportOptions(day0="2020-02-01", country="ES"))
     assert rules["rules"] == [] or all(r["name"] for r in rules["rules"])
-    assert rep["reason"].str.contains("sub-national|voluntary|no mechanism|record-only|requires patched", regex=True).any()
+    assert rep["reason"].str.contains("sub-national|voluntary|no mechanism|record-only|requires PanSim with typed rules", regex=True).any()
 
 
 # ---- PanSim round trip ------------------------------------------------------------------------------------------------------
@@ -250,11 +252,11 @@ def test_oxcgrt_targeted_flag_and_unspecified_school_level_are_skipped():
 
 def test_protected_shopping_hours_are_not_a_stay_home():
     recs = pd.DataFrame([_rec(record_id="p", npi_id="SOC-ELD", rmd_l3="Protected hours", regimes_json=json.dumps([{"age_min": 65, "reserved_hours_from": "09:00"}]))])
-    rules, rep = export(recs, ExportOptions(day0="2020-09-23", country="XX", target="patched"))
+    rules, rep = export(recs, ExportOptions(day0="2020-09-23", country="XX", target="typed"))
     assert rules["rules"] == [] and "reserved opening hours" in rep.iloc[0]["reason"]
     recs2 = pd.DataFrame([_rec(record_id="q", npi_id="SOC-ELD", rmd_l3="Stay at home risk groups", regimes_json=json.dumps([{"age_min": 65}]))])
-    rules2, _ = export(recs2, ExportOptions(day0="2020-09-23", country="XX", target="patched"))
-    assert [r["parameter"] for r in rules2["rules"]] == ["65-999"]
+    rules2, _ = export(recs2, ExportOptions(day0="2020-09-23", country="XX", target="typed"))
+    assert [r["target"] for r in rules2["rules"]] == [{"ageMin": 65}]
 
 
 def test_age_targeted_curfew_is_not_exported_as_general_curfew():

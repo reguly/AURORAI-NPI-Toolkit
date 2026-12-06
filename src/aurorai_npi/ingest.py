@@ -182,16 +182,25 @@ PANSIM_NAMED_RULES = [
     "ReduceMovement",
     "TestingProb",
 ]
-PANSIM_EXTENSION_RULES = [
-    "WorkplaceClosureSemantics",
-    "Teleworking",
-    "StayHomeAge",
-    "MasksSetting",
-    "AccessCertificate",
-    "Capacity",
-    "HomeVisits",
-    "PublicTransport",
-    "StayHomeRiskGroup",
+# Rules with a "type" member are typed rules (PanSim docs/INTERVENTIONS.md); their kinds:
+PANSIM_TYPED_TYPES = [
+    "closeLocations",
+    "masksLegacy",
+    "curfew",
+    "holidayMode",
+    "quarantineImmune",
+    "lockdownNonImmune",
+    "quarantinePolicy",
+    "schoolAgeLimit",
+    "seedVariant",
+    "reduceMovement",
+    "testingProbabilities",
+    "masks",
+    "teleworking",
+    "stayHome",
+    "accessCertificate",
+    "capacityLimit",
+    "openingHours",
 ]
 
 
@@ -203,6 +212,12 @@ def load_pansim_rules(path: str | Path, day0: str) -> pd.DataFrame:
     """
     data = json.loads(Path(path).read_text(encoding="utf8"))
     rules = data["rules"] if isinstance(data, dict) else data
+    typed = [str(r.get("name", i)) for i, r in enumerate(rules) if "type" in r]
+    if typed:
+        raise ValueError(
+            f"{path}: {len(typed)} typed rule(s) (e.g. '{typed[0]}'); ingest-pansim reads legacy rules only. "
+            "Typed rules already carry named parameters (PanSim docs/INTERVENTIONS.md)."
+        )
     out: list[dict[str, Any]] = []
     for i, r in enumerate(rules):
         cond = r.get("conditionType")

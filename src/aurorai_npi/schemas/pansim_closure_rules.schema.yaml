@@ -3,10 +3,12 @@ $id: https://aurorai.eu/schemas/npi/v1/pansim_closure_rules.schema.yaml
 title: PanSim Closure Policies Input File (Schema v1)
 description: >
   Formal schema for PanSim closure-rule JSON files produced by aurorai-npi
-  export-pansim and consumed by the PanSim agent-based epidemic simulator
-  (closuresFormat.h). Covers both stock PanSim rule types and extended
-  rule types targeted via `--target patched`.
-x-schema-version: "1.0.0"
+  export-pansim and consumed by the PanSim agent-based epidemic simulator.
+  A file holds legacy rules (eight positional members, `--target stock`, read
+  by every PanSim version) and/or typed rules (a `type` member and named
+  members, `--target typed`, read by PanSim with typed interventions; see
+  docs/INTERVENTIONS.md in PanSim, whose rule reader is the authoritative check).
+x-schema-version: "2.0.0"
 type: object
 additionalProperties: false
 
@@ -15,7 +17,9 @@ properties:
     type: array
     description: Ordered list of closure and intervention policy rules evaluated by PanSim.
     items:
-      $ref: "#/$defs/closureRule"
+      oneOf:
+        - $ref: "#/$defs/closureRule"
+        - $ref: "#/$defs/typedRule"
 
 required:
   - rules
@@ -24,18 +28,17 @@ $defs:
   closureRule:
     type: object
     additionalProperties: false
-    description: A single PanSim policy rule matching closuresFormat.h.
+    description: A legacy PanSim rule (no `type` member).
     properties:
       name:
         type: string
         minLength: 1
         description: >
-          Rule identifier. Stock named rules: Masks, Curfew, HolidayMode,
+          Rule identifier. Named rules: Masks, Curfew, HolidayMode,
           QuarantineImmune, LockdownNonvacc, QuarantinePolicy, SchoolAgeRestriction,
-          ExposeToMutation, ReduceMovement, TestingProb. Extended named rules:
-          WorkplaceClosureSemantics, Teleworking, StayHomeAge, MasksSetting,
-          AccessCertificate, Capacity. Any other name is treated by PanSim as a
-          generic venue-type closure rule acting on locationTypesToClose.
+          ExposeToMutation, ReduceMovement, TestingProb. Any other name (including
+          the names of the superseded NPI extension patch, e.g. Capacity) is a
+          generic closure of locationTypesToClose.
 
       conditionType:
         type: string
@@ -53,7 +56,7 @@ $defs:
 
       threshold2:
         type: number
-        description: Secondary threshold (equals threshold for afterDays rules).
+        description: Secondary threshold (fraction triggers); the variant index for ExposeToMutation; unused otherwise.
 
       openAfter:
         type: integer
@@ -69,7 +72,7 @@ $defs:
         type: ["string", "number"]
         description: >
           Rule-specific parameter value (e.g. "2000-0500" for Curfew, age cutoff for
-          SchoolAgeRestriction, multiplier for Masks/MasksSetting, share for Capacity/Teleworking,
+          SchoolAgeRestriction, multiplier for Masks, fraction for ReduceMovement and ExposeToMutation,
           comma-separated probabilities for TestingProb, "0" for generic closures).
 
       locationTypesToClose:
@@ -113,12 +116,161 @@ $defs:
             parameter:
               type: string
               pattern: '^([01]\d|2[0-3])[0-5]\d-([01]\d|2[0-3])[0-5]\d$'
-      - if:
-          properties:
-            name:
-              const: StayHomeAge
-        then:
-          properties:
-            parameter:
-              type: string
-              pattern: '^\d+-\d+$'
+
+  # ---- typed rules ----------------------------------------------------------------------------------------------------
+  time:
+    type: string
+    pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+  share:
+    type: number
+    minimum: 0
+    maximum: 1
+  locationTypes:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items: {type: integer, minimum: 0, maximum: 63}
+  scope:
+    type: object
+    additionalProperties: false
+    required: [regions]
+    properties:
+      regions:
+        type: array
+        minItems: 1
+        items: {type: string, minLength: 1}
+  trigger:
+    oneOf:
+      - type: object
+        additionalProperties: false
+        required: [type, startDay, durationDays]
+        properties:
+          type: {const: dateRange}
+          startDay: {type: integer, minimum: 0}
+          durationDays: {type: integer, minimum: 1}
+      - type: object
+        additionalProperties: false
+        required: [type]
+        properties:
+          type: {const: always}
+      - type: object
+        additionalProperties: false
+        required: [type, "on", onAfterDays, "off", offAfterDays]
+        properties:
+          type: {enum: [hospitalizedFraction, newDeadFraction]}
+          "on": {type: number}
+          onAfterDays: {type: integer, minimum: 1}
+          "off": {type: number}
+          offAfterDays: {type: integer, minimum: 1}
+
+  typedRule:
+    type: object
+    description: A typed PanSim rule. Unknown members are errors; members starting with "_" are ignored.
+    required: [type, trigger]
+    properties:
+      type: {type: string}
+      name: {type: string, minLength: 1}
+      trigger: {$ref: "#/$defs/trigger"}
+    patternProperties:
+      "^_": {}
+    unevaluatedProperties: false
+    oneOf:
+      - properties:
+          type: {const: closeLocations}
+          locationTypes: {$ref: "#/$defs/locationTypes"}
+          enforceForWorkers: {type: boolean}
+          scope: {$ref: "#/$defs/scope"}
+        required: [locationTypes]
+      - properties:
+          type: {const: masksLegacy}
+          multiplier: {type: number, exclusiveMinimum: 0}
+        required: [multiplier]
+      - properties:
+          type: {const: curfew}
+          from: {$ref: "#/$defs/time"}
+          until: {$ref: "#/$defs/time"}
+          exemptAgentTypes: {type: array, items: {type: integer, minimum: 1, maximum: 64}}
+          scope: {$ref: "#/$defs/scope"}
+          adherence: {$ref: "#/$defs/share"}
+        required: [from, until]
+      - properties:
+          type: {enum: [holidayMode, quarantineImmune, lockdownNonImmune]}
+      - properties:
+          type: {const: quarantinePolicy}
+          level: {type: integer, minimum: 0, maximum: 4}
+          revertOnEnd: {type: boolean}
+        required: [level]
+      - properties:
+          type: {const: schoolAgeLimit}
+          minAgeExcluded: {type: integer, minimum: 0, maximum: 255}
+        required: [minAgeExcluded]
+      - properties:
+          type: {const: seedVariant}
+          fraction: {$ref: "#/$defs/share"}
+          variant: {type: integer, minimum: 0, maximum: 31}
+        required: [fraction, variant]
+      - properties:
+          type: {const: reduceMovement}
+          fraction: {type: number, minimum: 0, exclusiveMaximum: 1}
+        required: [fraction]
+      - properties:
+          type: {const: testingProbabilities}
+          random: {$ref: "#/$defs/share"}
+          home: {$ref: "#/$defs/share"}
+          work: {$ref: "#/$defs/share"}
+          school: {$ref: "#/$defs/share"}
+          hospital: {$ref: "#/$defs/share"}
+          nursingHome: {$ref: "#/$defs/share"}
+          revertOnEnd: {type: boolean}
+        required: [random, home, work, school, hospital, nursingHome]
+      - properties:
+          type: {const: masks}
+          multiplier: {type: number, exclusiveMinimum: 0, maximum: 1}
+          locationTypes: {$ref: "#/$defs/locationTypes"}
+          scope: {$ref: "#/$defs/scope"}
+        required: [multiplier, locationTypes]
+      - properties:
+          type: {const: teleworking}
+          share: {$ref: "#/$defs/share"}
+          includeEssential: {type: boolean}
+          scope: {$ref: "#/$defs/scope"}
+        required: [share]
+      - properties:
+          type: {const: stayHome}
+          target:
+            type: object
+            additionalProperties: false
+            minProperties: 1
+            properties:
+              ageMin: {type: integer, minimum: 0, maximum: 255}
+              ageMax: {type: integer, minimum: 0, maximum: 255}
+              preconditions: {type: array, items: {type: integer, minimum: 0, maximum: 31}}
+              agentTypes: {type: array, items: {type: integer, minimum: 1, maximum: 64}}
+              vaccinated: {type: boolean}
+          allowLocationTypes: {type: array, items: {type: integer, minimum: 0, maximum: 63}}
+          scope: {$ref: "#/$defs/scope"}
+          adherence: {$ref: "#/$defs/share"}
+        required: [target]
+      - properties:
+          type: {const: accessCertificate}
+          locationTypes: {$ref: "#/$defs/locationTypes"}
+          requires: {enum: [vaccinated, vaccinatedOrRecovered]}
+          includeEssential: {type: boolean}
+          scope: {$ref: "#/$defs/scope"}
+          adherence: {$ref: "#/$defs/share"}
+        required: [locationTypes]
+      - properties:
+          type: {const: capacityLimit}
+          locationTypes: {$ref: "#/$defs/locationTypes"}
+          share: {type: number, exclusiveMinimum: 0, maximum: 1}
+          includeEssential: {type: boolean}
+          scope: {$ref: "#/$defs/scope"}
+        required: [locationTypes, share]
+      - properties:
+          type: {const: openingHours}
+          locationTypes: {$ref: "#/$defs/locationTypes"}
+          closedFrom: {$ref: "#/$defs/time"}
+          closedUntil: {$ref: "#/$defs/time"}
+          includeEssential: {type: boolean}
+          scope: {$ref: "#/$defs/scope"}
+        required: [locationTypes, closedFrom, closedUntil]

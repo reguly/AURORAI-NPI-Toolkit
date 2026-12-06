@@ -160,3 +160,30 @@ def test_exported_pansim_rules_conform_to_formal_schema() -> None:
     )
     rules, _ = export(recs, ExportOptions(day0="2020-10-01", country="XX"))
     assert validate.validate_pansim_rules(rules) == []
+
+
+def test_typed_pansim_rules_schema() -> None:
+    """Typed rules (PanSim docs/INTERVENTIONS.md): named members per type, scope and adherence only where PanSim takes them."""
+    ok = {
+        "rules": [
+            {"type": "curfew", "name": "c", "trigger": {"type": "dateRange", "startDay": 3, "durationDays": 5}, "from": "00:00",
+             "until": "05:00", "scope": {"regions": ["HU110"]}, "adherence": 0.8},
+            {"type": "openingHours", "trigger": {"type": "always"}, "locationTypes": [5, 6], "closedFrom": "23:00", "closedUntil": "06:00"},
+            {"type": "stayHome", "trigger": {"type": "hospitalizedFraction", "on": 0.002, "onAfterDays": 3, "off": 0.001, "offAfterDays": 7},
+             "target": {"vaccinated": False}, "allowLocationTypes": [12]},
+            {"type": "holidayMode", "trigger": {"type": "always"}, "_comment": "ignored"},
+            {"name": "legacy closure", "conditionType": "afterDays", "threshold": 0, "threshold2": 0, "openAfter": 10, "closeAfter": -1,
+             "parameter": 0, "locationTypesToClose": [5]},
+        ]
+    }
+    assert validate.validate_pansim_rules(ok) == []
+    bad_rules = [
+        {"type": "schoolAgeLimit", "trigger": {"type": "always"}, "minAgeExcluded": 14, "scope": {"regions": ["A"]}},  # no scope
+        {"type": "closeLocations", "trigger": {"type": "always"}, "locationTypes": [5], "adherence": 0.5},  # no adherence
+        {"type": "curfew", "trigger": {"type": "always"}, "from": "2000", "until": "05:00"},  # time format
+        {"type": "teleworking", "trigger": {"type": "always"}, "shares": 0.3},  # unknown member
+        {"type": "capacityLimit", "trigger": {"type": "dateRange", "startDay": 0}, "locationTypes": [5], "share": 0.5},  # trigger
+        {"type": "Capacity", "trigger": {"type": "always"}},  # unknown type
+    ]
+    for bad in bad_rules:
+        assert validate.validate_pansim_rules({"rules": [bad]}), bad

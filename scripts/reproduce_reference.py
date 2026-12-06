@@ -22,8 +22,18 @@ got = {"records": len(rec), "records_by_country": rec.country.value_counts().to_
        "notes_without_cache_result": len(pd.read_csv(out / "extraction_failed.csv"))}
 bad = [k for k, v in got.items() if ref[k] != v]
 for name, e in ref["pansim_exports"].items():
-    n = len(json.loads((out / "pansim" / name).read_text())["rules"])
+    path = out / "pansim" / name
+    if not path.exists():
+        if "_patched_" in name:
+            print(f"note: {name} is not produced any more (the 'patched' target is superseded by 'typed'); not compared")
+            continue
+        bad.append(f"{name}: not produced")
+        continue
+    n = len(json.loads(path.read_text())["rules"])
     if n != e["rules"]:
         bad.append(f"{name}: {n} rules, reference {e['rules']}")
+for path in sorted((out / "pansim").glob("*_rules.json")):
+    if path.name not in ref["pansim_exports"]:
+        print(f"note: {path.name} ({len(json.loads(path.read_text())['rules'])} rules) is not in the reference summary")
 print("IDENTICAL to reference" if not bad else f"DIFFERENCES: {bad}")
 sys.exit(1 if bad else 0)

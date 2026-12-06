@@ -101,11 +101,11 @@ def test_falsy_zero_parameters_are_preserved_in_export() -> None:
             ),
         ]
     )
-    rules, rep = export(recs, ExportOptions(day0="2020-10-01", country="XX", target="patched"))
-    by_name = {r["name"]: r for r in rules["rules"]}
-    assert by_name["QuarantinePolicy"]["parameter"] == "0"
-    assert by_name["Teleworking"]["parameter"] == "1"  # 0% on-site -> 100% teleworking
-    assert by_name["StayHomeAge"]["parameter"] == "0-18"
+    rules, rep = export(recs, ExportOptions(day0="2020-10-01", country="XX", target="typed"))
+    by_type = {r["type"]: r for r in rules["rules"]}
+    assert by_type["quarantinePolicy"]["level"] == 0
+    assert by_type["teleworking"]["share"] == 1.0  # 0% on-site -> 100% teleworking
+    assert by_type["stayHome"]["target"] == {"ageMax": 18}  # age_min 0 is no lower bound
     assert (rep["decision"] == "emitted").all()
     assert validate.validate_pansim_rules(rules) == []
 
@@ -128,7 +128,7 @@ def test_closure_rule_chunks_more_than_nine_location_types() -> None:
     assert validate.validate_pansim_rules(rules) == []
 
 
-def test_patched_export_modes_masks_setting_capacity_certificate() -> None:
+def test_typed_export_modes_masks_capacity_certificate() -> None:
     recs = pd.DataFrame(
         [
             _base_record(
@@ -141,7 +141,7 @@ def test_patched_export_modes_masks_setting_capacity_certificate() -> None:
             _base_record(
                 record_id="crt_ok",
                 npi_id="SOC-CRT",
-                regimes_json=json.dumps([{"mode": "open_with_limits", "access_condition": ["vaccination_certificate"]}]),
+                regimes_json=json.dumps([{"mode": "open_with_limits", "access_condition": ["vaccination_certificate", "recovery_certificate"]}]),
             ),
             _base_record(
                 record_id="crt_test_only",
@@ -151,34 +151,151 @@ def test_patched_export_modes_masks_setting_capacity_certificate() -> None:
             _base_record(record_id="msk", npi_id="PPM-MSK"),
         ]
     )
-    # MasksSetting rejects multiplier > 1
+    # setting-scoped masks reject a multiplier > 1
     rules_bad_msk, rep_bad = export(
         recs,
-        ExportOptions(
-            day0="2020-10-01",
-            country="XX",
-            target="patched",
-            params={"PPM-MSK": {"parameter": 1.25, "location_types": [5, 6]}},
-        ),
+        ExportOptions(day0="2020-10-01", country="XX", target="typed", params={"PPM-MSK": {"parameter": 1.25, "location_types": [5, 6]}}),
     )
-    assert rep_bad.set_index("record_id").loc["msk", "decision"] == "skipped"
-    assert rep_bad.set_index("record_id").loc["crt_test_only", "decision"] == "skipped"
-    assert {r["name"] for r in rules_bad_msk["rules"]} == {"Capacity", "AccessCertificate"}
+    d = rep_bad.set_index("record_id")
+    assert d.loc["msk", "decision"] == "skipped" and d.loc["crt_test_only", "decision"] == "skipped"
+    by_type = {r["type"]: r for r in rules_bad_msk["rules"]}
+    assert set(by_type) == {"capacityLimit", "accessCertificate"}
+    assert by_type["capacityLimit"]["share"] == 0.5 and by_type["capacityLimit"]["locationTypes"] == [5]
+    assert by_type["accessCertificate"]["requires"] == "vaccinatedOrRecovered"
 
-    # MasksSetting accepts multiplier <= 1
     rules_ok, _ = export(
         recs,
-        ExportOptions(
-            day0="2020-10-01",
-            country="XX",
-            target="patched",
-            params={"PPM-MSK": {"parameter": 0.75, "location_types": [5, 6]}},
-        ),
+        ExportOptions(day0="2020-10-01", country="XX", target="typed", params={"PPM-MSK": {"parameter": 0.75, "location_types": [5, 6]}}),
     )
-    by_name = {r["name"]: r for r in rules_ok["rules"]}
-    assert by_name["MasksSetting"]["parameter"] == "0.75"
-    assert by_name["MasksSetting"]["locationTypesToClose"] == [5, 6]
+    masks = [r for r in rules_ok["rules"] if r["type"] == "masks"]
+    assert masks and masks[0]["multiplier"] == 0.75 and masks[0]["locationTypes"] == [5, 6]
     assert validate.validate_pansim_rules(rules_ok) == []
+    # without location types the legacy (national, inverted) masks rule is written
+    rules_legacy, _ = export(recs, ExportOptions(day0="2020-10-01", country="XX", target="typed", params={"PPM-MSK": {"parameter": 1.25}}))
+    assert [r["multiplier"] for r in rules_legacy["rules"] if r["type"] == "masksLegacy"] == [1.25]
+
+
+def test_patched_target_is_rejected() -> None:
+    df = pd.DataFrame([_base_record()])
+    with pytest.raises(ValueError, match="superseded.*typed"):
+        export(df, ExportOptions(day0="2020-10-01", country="XX", target="patched"))
+
+
+def test_typed_closures_have_no_nine_type_limit_and_workplaces_keep_workers_home() -> None:
+    recs = pd.DataFrame(
+        [
+            _base_record(record_id="many", npi_id="SOC-RST", pansim_params_json=json.dumps({"location_types": [1, 3, 5, 6, 7, 8, 9, 10, 11, 12]})),
+            _base_record(record_id="work", npi_id="SOC-WRK-CLS"),
+        ]
+    )
+    rules, rep = export(recs, ExportOptions(day0="2020-10-01", country="XX", target="typed"))
+    closures = [r for r in rules["rules"] if r["type"] == "closeLocations"]
+    assert len(closures) == 1 and closures[0]["locationTypes"] == [1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+    assert closures[0]["enforceForWorkers"] is True
+    assert "essential flags" in rep.set_index("record_id").loc["work", "note"]
+    assert validate.validate_pansim_rules(rules) == []
+    stock, rep_s = export(recs, ExportOptions(day0="2020-10-01", country="XX", target="stock"))
+    assert rep_s.set_index("record_id").loc["work", "decision"] == "skipped"  # legacy closures never kept workers home
+
+
+def test_typed_partial_closures_become_opening_hours_or_are_skipped() -> None:
+    recs = pd.DataFrame(
+        [
+            _base_record(
+                record_id="hours",
+                npi_id="SOC-RST",
+                implementation="Partial",
+                partial_kind="hours",
+                regimes_json=json.dumps(
+                    [
+                        {"mode": "open_with_limits", "restricted_hours_from": "23:00", "restricted_hours_until": "06:00", "date_from": "2020-11-01"},
+                        {"mode": "open_with_limits", "restricted_hours_from": "21:30", "restricted_hours_until": "06:00", "date_from": "2020-11-15"},
+                    ]
+                ),
+            ),
+            _base_record(record_id="outdoor", npi_id="SOC-RST", implementation="Partial", partial_kind="channel",
+                         regimes_json=json.dumps([{"mode": "open_with_limits", "channel_limit": ["outdoor_only"]}])),
+        ]
+    )
+    rules, rep = export(recs, ExportOptions(day0="2020-10-01", country="XX", target="typed"))
+    oh = [r for r in rules["rules"] if r["type"] == "openingHours"]
+    assert [(r["closedFrom"], r["closedUntil"], r["trigger"]["startDay"], r["trigger"]["durationDays"]) for r in oh] == [
+        ("23:00", "06:00", 31, 14),
+        ("21:30", "06:00", 45, 16),
+    ]
+    d = rep.set_index("record_id")
+    assert d.loc["outdoor", "decision"] == "skipped" and "not representable" in d.loc["outdoor", "reason"]
+    assert validate.validate_pansim_rules(rules) == []
+
+
+def test_typed_regional_records_get_a_scope_only_when_asked() -> None:
+    recs = pd.DataFrame(
+        [
+            _base_record(record_id="reg", npi_id="SOC-RST", geo_nuts_level="2", geo_code="ES51", geo_level="Regional"),
+            _base_record(record_id="lau", npi_id="SOC-ENT", geo_nuts_level="LAU", geo_code="08102;08143", geo_level="Local"),
+            _base_record(record_id="sch", npi_id="SOC-SCH-SEC", geo_nuts_level="2", geo_code="ES51", geo_level="Regional"),
+            _base_record(record_id="nat", npi_id="SOC-RST"),
+        ]
+    )
+    rules, rep = export(recs, ExportOptions(day0="2020-10-01", country="XX", target="typed"))
+    d = rep.set_index("record_id")
+    assert d.loc["reg", "decision"] == "skipped" and "--regional" in d.loc["reg", "reason"]
+    rules, rep = export(recs, ExportOptions(day0="2020-10-01", country="XX", target="typed", regional=True))
+    d = rep.set_index("record_id")
+    scopes = {tuple(r.get("scope", {}).get("regions", [])): r["locationTypes"] for r in rules["rules"] if r["type"] == "closeLocations"}
+    assert scopes == {(): [5], ("ES51",): [5], ("08102", "08143"): [6]}
+    assert d.loc["sch", "decision"] == "skipped" and "global state" in d.loc["sch", "reason"]
+    assert "PanSim needs --regions" in d.loc["reg", "note"]
+    assert validate.validate_pansim_rules(rules) == []
+
+
+def test_typed_voluntary_measures_need_an_adherence() -> None:
+    eld = dict(npi_id="SOC-ELD", enforcement="voluntary", regimes_json=json.dumps([{"mode": "closed", "age_min": 65}]))
+    recs = pd.DataFrame([_base_record(record_id="v", **eld)])
+    rules, rep = export(recs, ExportOptions(day0="2020-10-01", country="XX", target="typed"))
+    assert rules["rules"] == [] and "adherence" in rep.iloc[0]["reason"]
+    params = {"SOC-ELD": {"adherence": 0.6, "allow_location_types": [12, 14]}}
+    rules, rep = export(recs, ExportOptions(day0="2020-10-01", country="XX", target="typed", params=params))
+    (r,) = rules["rules"]
+    assert r["type"] == "stayHome" and r["target"] == {"ageMin": 65} and r["adherence"] == 0.6 and r["allowLocationTypes"] == [12, 14]
+    assert validate.validate_pansim_rules(rules) == []
+
+
+def test_typed_testing_quarantine_and_seeding_parameters() -> None:
+    recs = pd.DataFrame(
+        [
+            _base_record(record_id="tst", npi_id="ACF-TST"),
+            _base_record(record_id="seed", npi_id="SEED-VAR"),
+            _base_record(record_id="qua", npi_id="ACF-QUA", pansim_params_json=json.dumps({"parameter": "3"})),
+        ]
+    )
+    params = {"ACF-TST": {"parameter": "0.00005,0.2,0.04,0.04,0.005,0.05"}, "SEED-VAR": {"parameter": 1e-4, "variant": 1}}
+    rules, rep = export(recs, ExportOptions(day0="2020-10-01", country="XX", target="typed", params=params))
+    by_type = {r["type"]: r for r in rules["rules"]}
+    assert by_type["testingProbabilities"]["home"] == 0.2 and by_type["testingProbabilities"]["nursingHome"] == 0.05
+    assert by_type["seedVariant"] == {**by_type["seedVariant"], "fraction": 1e-4, "variant": 1}
+    assert by_type["quarantinePolicy"]["level"] == 3
+    assert validate.validate_pansim_rules(rules) == []
+    bad = {"ACF-TST": {"parameter": "0.1,0.2"}, "SEED-VAR": {"parameter": 1e-4}}
+    _, rep = export(recs, ExportOptions(day0="2020-10-01", country="XX", target="typed", params=bad))
+    d = rep.set_index("record_id")
+    assert "6 values" in d.loc["tst", "reason"] and "variant" in d.loc["seed", "reason"]
+
+
+def test_stock_seeding_writes_the_variant_into_threshold2() -> None:
+    recs = pd.DataFrame([_base_record(record_id="seed", npi_id="SEED-VAR")])
+    rules, _ = export(recs, ExportOptions(day0="2020-10-01", country="XX", params={"SEED-VAR": {"parameter": 1e-4, "variant": 2}}))
+    (r,) = rules["rules"]
+    assert r["name"] == "ExposeToMutation" and r["threshold2"] == 2 and r["threshold"] == 31
+    _, rep = export(recs, ExportOptions(day0="2020-10-01", country="XX", params={"SEED-VAR": {"parameter": 1e-4}}))
+    assert rep.iloc[0]["decision"] == "skipped" and "variant" in rep.iloc[0]["reason"]
+
+
+def test_ingest_rejects_typed_rule_files(tmp_path: Path) -> None:
+    f = tmp_path / "typed.json"
+    f.write_text(json.dumps({"rules": [{"type": "holidayMode", "name": "xmas", "trigger": {"type": "always"}}]}), encoding="utf8")
+    with pytest.raises(ValueError, match="legacy rules only"):
+        ingest.load_pansim_rules(f, "2020-09-23")
 
 
 def test_grounding_audit_catches_hallucinated_hour_even_when_zero_minutes_in_text() -> None:

@@ -12,12 +12,13 @@ from referencing import Registry, Resource
 
 from .common import cfg_csv, is_missing, is_valid_iso_date, list_schemas, load_schema
 from .export_pansim import ExportOptions, export, pansim_rules_to_records
-from .ingest import PANSIM_EXTENSION_RULES, PANSIM_NAMED_RULES, load_pansim_rules
+from .ingest import PANSIM_NAMED_RULES, load_pansim_rules
 from .standardise import RECORD_COLUMNS
 
 ENFORCEMENT = {"mandatory", "voluntary", "unspecified", "model_input"}
 NUTS_LEVELS = {"0", "1", "2", "3", "LAU", ""}
-ALL_PANSIM_NAMED_RULES = set(PANSIM_NAMED_RULES) | set(PANSIM_EXTENSION_RULES)
+# Legacy rule names PanSim treats specially; every other legacy name is a generic closure.
+ALL_PANSIM_NAMED_RULES = set(PANSIM_NAMED_RULES)
 
 
 @lru_cache(maxsize=1)
@@ -322,7 +323,7 @@ def roundtrip(rules_path: str | Path, country: str, day0: str) -> tuple[bool, pd
     tab = load_pansim_rules(rules_path, day0)
     tab = tab[(tab["condition"] == "afterDays") & (tab["open_after"].astype(float) > 0)]
     recs = pansim_rules_to_records(tab, country)
-    exp, rep = export(recs, ExportOptions(day0=day0, country=country, target="patched", sources="pansim", horizon_end="2100-01-01"))
+    exp, rep = export(recs, ExportOptions(day0=day0, country=country, target="stock", sources="pansim", horizon_end="2100-01-01"))
     a, b = _norm_rules(rules), _norm_rules(exp["rules"])
     only_a = [t for t in a if t not in b]
     only_b = [t for t in b if t not in a]

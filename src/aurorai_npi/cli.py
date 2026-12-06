@@ -256,8 +256,23 @@ def cmd_export(a: argparse.Namespace) -> None:
         partial_policy=a.partial_policy,
         params=params,
         gym_fallback_type=a.gym_fallback_type,
+        regional=bool(getattr(a, "regional", False)),
     )
-    rules, rep = export(rec, opt)
+    try:
+        rules, rep = export(rec, opt)
+    except ValueError as err:
+        raise SystemExit(f"export-pansim: {err}") from err
+    from .export_pansim import PANSIM_MAX_REGION_CODES, region_codes
+
+    codes = region_codes(rules)
+    if codes:
+        print(f"region scope: {len(codes)} region codes; run PanSim with --regions mapping locations to them: {', '.join(codes)}")
+    if len(codes) > PANSIM_MAX_REGION_CODES:
+        print(
+            f"WARNING: PanSim accepts at most {PANSIM_MAX_REGION_CODES} distinct region codes per rule file; this export uses "
+            f"{len(codes)}. Split the records by region and export them separately.",
+            file=sys.stderr,
+        )
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(rules, indent=1), encoding="utf8")
@@ -432,6 +447,7 @@ def cmd_run_all(a: argparse.Namespace) -> None:
                 partial_policy=ex.get("partial_policy", "skip"),
                 params=p_param,
                 gym_fallback_type=ex.get("gym_fallback_type"),
+                regional=bool(ex.get("regional", False)),
                 out=out_rule,
                 _skip_manifest=True,
             )
@@ -552,7 +568,17 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--records", required=True)
     s.add_argument("--country", required=True)
     s.add_argument("--day0", required=True)
-    s.add_argument("--target", choices=["stock", "patched"], default="stock")
+    s.add_argument(
+        "--target",
+        choices=["stock", "typed", "patched"],
+        default="stock",
+        help="stock: legacy rules (every PanSim); typed: typed rules (PanSim with typed interventions); patched: superseded, rejected",
+    )
+    s.add_argument(
+        "--regional",
+        action="store_true",
+        help="typed target: export sub-national records with a region scope (run PanSim with --regions mapping their codes)",
+    )
     s.add_argument("--sources", choices=["auto", "rmd", "oxcgrt", "pansim"], default="auto")
     s.add_argument("--horizon-end", default="2022-12-31")
     s.add_argument("--partial-policy", choices=["skip", "full"], default="skip")

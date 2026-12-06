@@ -21,7 +21,7 @@
   {
    "country": "HU",
    "day0": "2020-09-23",
-   "target": "patched",
+   "target": "typed",
    "params": "calibration_params.example.json",
    "gym_fallback_type": null
   },

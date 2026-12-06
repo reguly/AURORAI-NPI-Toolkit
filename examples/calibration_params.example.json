@@ -11,7 +11,7 @@
    8,
    9
   ],
-  "_note": "stock target: legacy inverted Masks multiplier (HU file uses 1.25 from 2022-03-07); patched target: MasksSetting needs a multiplier <= 1 and a recalibrated unmasked baseline"
+  "_note": "stock target: legacy inverted Masks multiplier (HU file uses 1.25 from 2022-03-07). typed target: with location_types the setting-scoped masks rule is written, which needs a multiplier <= 1 and a baseline calibrated without masks (1.25 is then skipped); without location_types the legacy rule is written"
  },
  "SOC-STH": {
   "parameter": 0.095,
