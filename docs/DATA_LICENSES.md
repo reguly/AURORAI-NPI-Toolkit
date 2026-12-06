@@ -14,6 +14,8 @@ This document records the verified licensing terms, required attributions, and p
 | `eurostat_lau_nuts` | EU-27 LAU-2021 to NUTS-2021 correspondence | Eurostat, European Commission | `CC-BY-4.0` | Yes | No | Small test subset only (`tests/fixtures/geo/lau_hierarchy.csv`) |
 | `gisco_nuts` | GISCO `NUTS_AT_2021.csv` attribute table | Eurostat – GISCO | `CC-BY-4.0` | Yes | No | Small test subset only (`tests/fixtures/geo/nuts_2021.csv`) |
 | `idescat_emex` | Idescat EMEX API v1 (Catalonia municipalities & comarques) | Institut d'Estadística de Catalunya | `CC-BY-4.0` | Yes | No | No (fetched on demand via `build-geography`) |
+| `ksh_gazetteer` | KSH Gazetteer of Hungary 2021 (settlement to district, járás) | Hungarian Central Statistical Office | KSH reuse terms (to confirm) | Yes, with source | No | No (fetched on demand via `build-geography`) |
+| `gisco_lau_boundaries`, `gisco_nuts_boundaries` | GISCO LAU 2021 and NUTS3 2021 boundaries, 1:1 million | Eurostat – GISCO, © EuroGeographics | GISCO / EuroGeographics terms | **No** | No | No (fetched with `build-geography --boundaries`; do not redistribute) |
 | `who_phsm_taxonomy` | WHO PHSM Taxonomy (Annex 3, rev. 2025) | World Health Organization | **`CC-BY-NC-SA-3.0-IGO`** | **No** | **Yes** | Category names only in `config/npi_catalogue.csv` (see warning below) |
 
 ## Detailed Terms & Required Attributions
@@ -44,7 +46,7 @@ This document records the verified licensing terms, required attributions, and p
 * **Licence:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) under European Commission Decision 2011/833/EU.
 * **Required attribution & disclaimer:**
   > *Source: Eurostat, European Commission (EU-27 LAU-2021 / GISCO NUTS 2021 attributes). Eurostat bears no responsibility for subsequent processing or use.*
-* **Note on GISCO third-party terms:** EuroGeographics restrictions apply to high-resolution boundary geometries (shapefiles/GeoJSON); this toolkit downloads **only** the non-geometric attribute code table `NUTS_AT_2021.csv`.
+* **Note on GISCO third-party terms:** EuroGeographics restrictions apply to boundary geometries (shapefiles/GeoJSON). By default this toolkit downloads **only** the non-geometric attribute code table `NUTS_AT_2021.csv`; the boundaries are fetched only with `build-geography --boundaries` (section 5b).
 
 ### 5. Idescat EMEX API (Catalonia)
 * **URL:** `https://api.idescat.cat/emex/v1/`
@@ -52,6 +54,20 @@ This document records the verified licensing terms, required attributions, and p
 * **Required attribution:**
   > *Source: created upon the basis of Idescat's own data (Institut d'Estadística de Catalunya).*
 * **Conditions:** Include the date of extraction (recorded automatically in `MANIFEST.json`) and do not distort the meaning of the statistical data.
+
+### 5a. KSH Gazetteer of Hungary (Helységnévtár)
+* **URL:** `https://www.ksh.hu/docs/helysegnevtar/hnt_letoltes_2021.xlsx` (edition set by `--ksh-year`)
+* **Usage:** settlement code to district (járás) code and name only, for the Hungarian intermediate level of `lau_hierarchy.csv` (`hungary_jaras_municipality.csv`).
+* **Terms:** KSH data may be reused with the source acknowledged; confirm the current terms (`https://www.ksh.hu/adatfelhasznalasi_feltetelek`) before redistributing derived tables.
+* **Required attribution:**
+  > *Source: Hungarian Central Statistical Office (KSH), Gazetteer of Hungary 2021.*
+
+### 5b. GISCO LAU and NUTS boundaries (EuroGeographics)
+* **URLs:** `https://gisco-services.ec.europa.eu/distribution/v2/lau/geojson/LAU_RG_01M_2021_3035.geojson`, `https://gisco-services.ec.europa.eu/distribution/v2/nuts/geojson/NUTS_RG_01M_2021_3035_LEVL_3.geojson`
+* **Usage:** downloaded only with `build-geography --boundaries` and read by `pansim-regions` to place PanSim locations in LAU (Türkiye: NUTS3) units. The files are filtered to the requested countries and stay under `inputs/` (not committed).
+* **Terms:** the administrative boundaries derive from EuroGeographics data. GISCO grants their use on condition that they are **not used for commercial purposes** and that the source is acknowledged; the copyright notice must be visible on any publication using the data, including results that rest on a regions file.
+* **Required attribution:**
+  > *© EuroGeographics for the administrative boundaries.*
 
 ### 6. WHO PHSM Taxonomy (rev. 2025) — Non-Commercial / ShareAlike Warning
 * **URL:** `https://www.who.int/activities/measuring-the-effectiveness-and-impact-of-public-health-and-social-measures`

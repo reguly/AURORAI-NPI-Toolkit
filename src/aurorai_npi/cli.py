@@ -95,7 +95,15 @@ def cmd_build_geography(a: argparse.Namespace) -> None:
     from .geography import build_geography
 
     countries = tuple(_csv_list(a.countries))
-    out = build_geography(a.out, countries=countries, with_catalonia=not a.no_catalonia)
+    with_jaras = "HU" in countries and not a.no_jaras
+    out = build_geography(
+        a.out,
+        countries=countries,
+        with_catalonia=not a.no_catalonia,
+        with_jaras=with_jaras,
+        ksh_year=a.ksh_year,
+        boundaries=a.boundaries,
+    )
     sids = {"eurostat_lau_nuts", "gisco_nuts"}
     outputs = [
         describe_file("nuts_2021", out / "nuts_2021.csv", is_output=True),
@@ -107,15 +115,85 @@ def cmd_build_geography(a: argparse.Namespace) -> None:
             outputs.append(
                 describe_file("catalonia_comarca", out / "catalonia_comarca_municipality.csv", is_output=True)
             )
+    if with_jaras and (out / "hungary_jaras_municipality.csv").exists():
+        sids.add("ksh_gazetteer")
+        outputs.append(describe_file("hungary_jaras", out / "hungary_jaras_municipality.csv", is_output=True))
+    if a.boundaries:
+        sids |= {"gisco_lau_boundaries", "gisco_nuts_boundaries"}
+        outputs.append(describe_file("lau_boundaries", out / "lau_boundaries.geojson", is_output=True))
+        outputs.append(describe_file("nuts3_boundaries", out / "nuts3_boundaries.geojson", is_output=True))
     manifest = build_manifest(
         "build-geography",
         inputs=[],
         outputs=outputs,
         source_ids=sids,
-        parameters={"countries": list(countries), "with_catalonia": not a.no_catalonia},
+        parameters={
+            "countries": list(countries),
+            "with_catalonia": not a.no_catalonia,
+            "with_jaras": with_jaras,
+            "ksh_year": a.ksh_year,
+            "boundaries": a.boundaries,
+        },
     )
     write_manifest(manifest, out / "MANIFEST.json")
+    h = pd.read_csv(out / "lau_hierarchy.csv", dtype=str, keep_default_na=False)
+    for c in countries:
+        hc = h[h["country"] == c]
+        inter = hc["intermediate_kind"].replace("", pd.NA).dropna() if "intermediate_kind" in hc else pd.Series([], dtype=str)
+        line = f"  {c}: {len(hc)} LAU"
+        if len(inter):
+            line += f", {hc.loc[inter.index, 'intermediate_id'].nunique()} {inter.iloc[0]} units"
+        if len(hc) == 0:
+            line += " (none in the Eurostat workbook; pansim-regions uses NUTS3)"
+        print(line)
     print("geography tables written to", a.out)
+    if a.boundaries:
+        print("boundaries: (c) EuroGeographics for the administrative boundaries (non-commercial use; do not redistribute)")
+
+
+def cmd_pansim_regions(a: argparse.Namespace) -> None:
+    from .regions import build_pansim_regions
+
+    res = build_pansim_regions(
+        a.locations, a.country, a.crs, a.geo_dir, a.out, axis_order=a.axis_order, snap_km=a.snap_km
+    )
+    s = res.summary
+    out = Path(a.out)
+    print(
+        f"{s['locations']} locations: {s['assigned_within']} inside a {s['level']} polygon, "
+        f"{s['assigned_nearest']} snapped (within {s['snap_km']} km), {s['unassigned']} unassigned; "
+        f"{s['units']} {s['level']} units"
+    )
+    if s["assigned_nearest"]:
+        far = res.table[res.table["method"] == "nearest"]["distance_m"].max()
+        print(f"  largest snap distance: {far:.0f} m")
+    if s["unassigned"]:
+        print(f"  unassigned locations are listed in {out.with_suffix('.assignment.csv')} (method 'unassigned')")
+    if "hint" in s:
+        print("warning:", s["hint"])
+    counts = res.table[res.table["unit"] != ""].groupby("codes").size().sort_values(ascending=False)
+    for codes, n in counts.head(a.show).items():
+        print(f"  {n:7d}  {codes}")
+    if len(counts) > a.show:
+        print(f"  ... {len(counts) - a.show} more units")
+    sids = {"gisco_nuts", "eurostat_lau_nuts"}
+    sids.add("gisco_lau_boundaries" if s["level"] == "LAU" else "gisco_nuts_boundaries")
+    if a.country == "HU":
+        sids.add("ksh_gazetteer")
+    if a.country == "ES":
+        sids.add("idescat_emex")
+    manifest = build_manifest(
+        "pansim-regions",
+        inputs=[describe_file("pansim_locations", Path(a.locations))],
+        outputs=[
+            describe_file("pansim_regions", out, is_output=True),
+            describe_file("pansim_regions_assignment", out.with_suffix(".assignment.csv"), is_output=True),
+        ],
+        source_ids=sids,
+        parameters={k: v for k, v in s.items() if k != "hint"},
+    )
+    write_manifest(manifest, out.with_suffix(".manifest.json"))
+    print("PanSim regions file written to", out, "(run PanSim with --regions", str(out) + ")")
 
 
 def _load_ox_notes(a: argparse.Namespace) -> pd.DataFrame | None:
@@ -533,11 +611,34 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--what", default="rmd,oxcgrt-compact,pansim", help="rmd,oxcgrt-compact,oxcgrt-notes,pansim")
     s.set_defaults(f=cmd_fetch)
 
-    s = sp.add_parser("build-geography", help="build NUTS/LAU/comarca reference tables")
+    s = sp.add_parser(
+        "build-geography", help="build the regional hierarchy (NUTS, LAU, jaras/comarca) and, optionally, boundaries"
+    )
     s.add_argument("--out", default="inputs/geography")
-    s.add_argument("--countries", default="HU,BE,ES,IT")
-    s.add_argument("--no-catalonia", action="store_true")
+    s.add_argument("--countries", default="HU,BE,ES,IT,TR", help="pilot countries (TR has NUTS only)")
+    s.add_argument("--no-catalonia", action="store_true", help="skip the Catalan comarca (Idescat)")
+    s.add_argument("--no-jaras", action="store_true", help="skip the Hungarian districts (KSH gazetteer)")
+    s.add_argument("--ksh-year", type=int, default=2021, help="KSH gazetteer edition (default 2021, matching LAU 2021)")
+    s.add_argument(
+        "--boundaries", action="store_true", help="also download GISCO LAU/NUTS3 boundaries (needed by pansim-regions)"
+    )
     s.set_defaults(f=cmd_build_geography)
+
+    s = sp.add_parser("pansim-regions", help="PanSim locations -> regions file (--regions) for rules with a scope")
+    s.add_argument("--locations", required=True, help="PanSim locations file (JSON with 'places')")
+    s.add_argument("--country", required=True, help="country of the population, e.g. HU")
+    s.add_argument("--crs", required=True, help="CRS of the location coordinates, e.g. EPSG:23700 (EOV) or EPSG:4326")
+    s.add_argument(
+        "--axis-order",
+        choices=["xy", "yx"],
+        default="xy",
+        help="xy: first coordinate is easting/longitude; yx: first is northing/latitude (Szeged EOV files: yx)",
+    )
+    s.add_argument("--geo-dir", default="inputs/geography", help="output of build-geography --boundaries")
+    s.add_argument("--snap-km", type=float, default=1.0, help="snap points outside every polygon up to this distance")
+    s.add_argument("--out", required=True, help="regions CSV to write")
+    s.add_argument("--show", type=int, default=10, help="print the most populated units")
+    s.set_defaults(f=cmd_pansim_regions)
 
     s = sp.add_parser("extract", help="extract parameters from notes (LLM or cache)")
     s.add_argument("--rmd", required=True)

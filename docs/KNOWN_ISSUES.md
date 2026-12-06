@@ -19,10 +19,14 @@ The PanSim side was implemented in PanSim itself, not with the earlier patch: br
 4. Share-based capacity limits, teleworking, targeted stay-home, certificates and opening hours exist as typed rules. Not representable: absolute capacity caps, channel limits (outdoor-only, takeaway), home visits, public transport, travel between regions. Gyms (type 15) and accommodation (16) need input data.
 5. Still open with the PanSim authors: day 0 of the Hungarian file (rule thresholds match 2020-09-23, README `--startDate 267` would give 24 Sep); age thresholds per school level; what the 1.25 mask rule was meant to do. The workplace question is settled by the typed option.
 6. **The NPI extension patch is superseded** and must not be applied. PanSim reads its rule names (`Capacity`, `Teleworking`, ...) as generic closures, so the exporter rejects `--target patched`.
-7. Region scope needs a `--regions` file mapping PanSim location IDs to region codes (at most 64 codes per rule file). Building it from the synthetic population (location coordinates or LAU membership) is outside this toolkit.
+7. Region scope needs a `--regions` file mapping PanSim location IDs to region codes (at most 64 codes per rule file). `pansim-regions` builds it from location coordinates (docs/PIPELINE.md). The Szeged inputs use location type 15 for the tourist and commuter boxes (not listed in `locationTypes.json`), which is also the type the export map assumes for gyms (SOC-GYM): adding gyms to these inputs needs another type number, or a typed gym closure would close the boxes.
+8. Closing location type 1 (public space) has no effect, with legacy or typed rules: agents wait there between activities, and that move does not check closures (found while checking regional rules on Szeged; not yet in PanSim's list of legacy quirks). No export-map entry closes type 1.
 
 ## Toolkit
 1. The exporter writes date-range rules only (no `hospitalizedFraction` / `newDeadFraction` triggers).
 2. School age thresholds (daycare 3, primary 6, secondary 14) are defaults, not facts.
-3. Regional records are exported only with `--target typed --regional`; PanSim then needs a `--regions` file for the codes (see PanSim item 7).
+3. Regional records are exported only with `--target typed --regional`; PanSim then needs a `--regions` file for the codes (`pansim-regions`, see PanSim item 7).
+   * Region codes come from GISCO 1:1 million boundaries: a location within about 100 m of a municipal border can be placed in the neighbour (Szeged: 32 of 81,411 locations, all within 65 m of the city polygon, fall in Domaszék, Algyő, Röszke or Bordány). Placeholder locations with a dummy coordinate (Szeged's commuter boxes) get the region of that coordinate.
+   * Türkiye has no LAU in the Eurostat/GISCO tables: its finest region is the province (NUTS3); districts (ilçe) would need a national source.
+   * Belgium and Italy have no intermediate level in `lau_hierarchy.csv` (arrondissements and provinces are NUTS3). Hungary's districts and Catalonia's comarques are there; Budapest has no district code (its 23 districts lie below LAU level).
 4. The WHO PHSM vocabulary is stored as level-2 names only; the mapping of all 50 types to WHO settings is partial.

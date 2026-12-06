@@ -124,3 +124,52 @@ sources:
       de Catalunya, EMEX API v1, CC BY 4.0).
     citation: Institut d'Estadística de Catalunya (Idescat). EMEX API v1 (El municipi en xifres).
     notes: Must cite Idescat, include retrieval/generation date, and not distort meaning.
+
+  ksh_gazetteer:
+    id: ksh_gazetteer
+    name: KSH Gazetteer of Hungary (Helységnévtár), settlement table
+    version: "2021"
+    url: https://www.ksh.hu/docs/helysegnevtar/hnt_letoltes_2021.xlsx
+    license_spdx: LicenseRef-KSH-reuse
+    license_url: https://www.ksh.hu/adatfelhasznalasi_feltetelek
+    commercial_use_allowed: true
+    share_alike: false
+    attribution: >
+      Source: Hungarian Central Statistical Office (KSH), Gazetteer of Hungary 2021
+      (settlement codes and district (jaras) membership).
+    citation: Központi Statisztikai Hivatal (KSH). Magyarország helységnévtára, 2021.
+    notes: >
+      Only settlement code to district (jaras) code and name are used. KSH data may be
+      reused with the source acknowledged; confirm the terms at the licence URL before
+      redistributing derived tables.
+
+  gisco_lau_boundaries:
+    id: gisco_lau_boundaries
+    name: Eurostat GISCO LAU 2021 boundaries (1:1 million)
+    version: "2021 (LAU_RG_01M_2021_3035)"
+    url: https://gisco-services.ec.europa.eu/distribution/v2/lau/geojson/LAU_RG_01M_2021_3035.geojson
+    license_spdx: LicenseRef-GISCO-EuroGeographics
+    license_url: https://ec.europa.eu/eurostat/web/gisco/geodata/administrative-units
+    commercial_use_allowed: false
+    share_alike: false
+    attribution: © EuroGeographics for the administrative boundaries.
+    citation: Eurostat GISCO (2021). Local Administrative Units (LAU) 2021, 1:1 million, EPSG:3035.
+    notes: >
+      Geometry derived from EuroGeographics data: non-commercial use only, and the
+      copyright notice must be shown on any publication using the boundaries or results
+      derived from them (pansim-regions files). Do not redistribute the geometry files.
+
+  gisco_nuts_boundaries:
+    id: gisco_nuts_boundaries
+    name: Eurostat GISCO NUTS 2021 boundaries, level 3 (1:1 million)
+    version: "2021 (NUTS_RG_01M_2021_3035_LEVL_3)"
+    url: https://gisco-services.ec.europa.eu/distribution/v2/nuts/geojson/NUTS_RG_01M_2021_3035_LEVL_3.geojson
+    license_spdx: LicenseRef-GISCO-EuroGeographics
+    license_url: https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units/territorial-units-statistics
+    commercial_use_allowed: false
+    share_alike: false
+    attribution: © EuroGeographics for the administrative boundaries.
+    citation: Eurostat GISCO (2021). NUTS 2021 regions, level 3, 1:1 million, EPSG:3035.
+    notes: >
+      Same terms as the LAU boundaries (non-commercial use, copyright notice required).
+      Used for countries without LAU boundaries (Turkiye: NUTS3 provinces).

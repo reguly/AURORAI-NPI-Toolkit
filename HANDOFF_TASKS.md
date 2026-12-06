@@ -18,7 +18,7 @@ Status 6 December 2026: items 8-11 were done in PanSim itself instead of with th
 
 8. ~~Build the patch~~ Done differently: typed rules in PanSim; legacy rule files give byte-identical output (golden regression on CPU and GPU, 34 scenarios). **Accept:** met (CTest `npi_golden_cpu`, `npi_golden_gpu`).
 9. Done: behaviour tests of every typed intervention on a fixture population (PanSim `test/npi/behaviour`, 18 tests), reader tests, inertness tests. **Accept:** met.
-10. Done: `scope` on typed rules with a `--regions` file (instead of a field in the locations file); `export-pansim --target typed --regional` writes the scope. Remaining: a `--regions` file for a real synthetic population (location to NUTS/LAU), e.g. for Catalonia/Anoia.
+10. Done: `scope` on typed rules with a `--regions` file (instead of a field in the locations file); `export-pansim --target typed --regional` writes the scope. Done: `build-geography` writes the hierarchy of the pilot countries (NUTS, Hungarian járás, Catalan comarca, LAU; TR to NUTS3) and with `--boundaries` the GISCO polygons; `pansim-regions` writes the `--regions` file from location coordinates (Szeged checked in PanSim). Remaining: a synthetic population for Catalonia/Anoia to apply it to.
 11. Done for opening hours and adherence; channel limits remain not representable (rejected with the reason in the exporter report).
 12. Confirm the open questions with the PanSim authors (docs/KNOWN_ISSUES.md, PanSim section 5) and record answers in the docs.
 

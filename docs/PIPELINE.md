@@ -6,10 +6,20 @@ All paths are examples; run from the toolkit root. Offline reproduction needs no
 
 ```
 aurorai-npi fetch --out inputs/raw --what rmd,oxcgrt-compact,oxcgrt-notes,pansim
-aurorai-npi build-geography --out inputs/geography --countries HU,BE,ES,IT      # ~30 s
+aurorai-npi build-geography --out inputs/geography                 # HU,BE,ES,IT,TR; add --boundaries for pansim-regions
 ```
 `fetch` retries on HTTP 429/502/503 (ECDC rate-limits). `oxcgrt-compact` is 44 MB and `oxcgrt-notes` 157 MB; `inputs/raw` already holds pilot-country extracts.
-Network hosts used: www.ecdc.europa.eu, raw.githubusercontent.com, ec.europa.eu, gisco-services.ec.europa.eu, api.idescat.cat.
+
+`build-geography` writes the regional hierarchy of the pilot countries (`--countries`, default `HU,BE,ES,IT,TR`):
+`nuts_2021.csv` (every NUTS 2021 unit with name and level, Türkiye included) and `lau_hierarchy.csv` (one row per LAU:
+NUTS0-3, national intermediate unit, LAU code and name, population 2021, DEGURBA). The intermediate level is the
+Catalan comarca (Idescat, `--no-catalonia` to skip) and the Hungarian district, járás (KSH gazetteer `--ksh-year`,
+default 2021, `--no-jaras` to skip). Belgian arrondissements and Italian provinces are NUTS3 themselves. Türkiye has
+no LAU in the Eurostat/GISCO tables, so its finest level is the province (NUTS3). `--boundaries` also writes
+`lau_boundaries.geojson` and `nuts3_boundaries.geojson` (GISCO 2021, 1:1 million, EPSG:3035, filtered to the
+countries; downloads of 126 MB and 28 MB). The boundaries are EuroGeographics data: non-commercial use, and
+"© EuroGeographics for the administrative boundaries" must accompany results derived from them.
+Network hosts used: www.ecdc.europa.eu, raw.githubusercontent.com, ec.europa.eu, gisco-services.ec.europa.eu, api.idescat.cat, www.ksh.hu.
 
 ## 1. Extract parameters from notes
 
@@ -40,6 +50,26 @@ aurorai-npi export-pansim --records outputs/run/npi_standard_records.csv --count
 ```
 Options: `--target stock|typed` (`patched` is superseded and rejected), `--regional` (typed: sub-national records with a region scope), `--sources auto|rmd|oxcgrt|pansim`, `--partial-policy skip|full`, `--gym-fallback-type 8`, `--horizon-end`. The report `<out>.report.csv` has one row per decision (emitted/skipped, reason, rule kind, note). See docs/PANSIM_EXPORT.md.
 `--day0` is the calendar date of simulation day 0 of the PanSim run you are targeting (Hungarian file: 2020-09-23, to be confirmed with the PanSim authors).
+
+### Regions file for rules with a scope
+
+Typed rules exported with `--regional` act on regions; PanSim learns which locations lie in which region from a
+regions file (`--regions FILE`). `pansim-regions` builds it from the coordinates of a PanSim population:
+```
+aurorai-npi pansim-regions --locations <pansim>/inputRealExample/locations.json --country HU \
+    --crs EPSG:23700 --axis-order yx --geo-dir inputs/geography --out outputs/run/pansim/szeged_regions.csv
+```
+Each location is placed in a LAU by point in polygon (Türkiye: NUTS3), and gets the full hierarchy, e.g.
+`f4_722000_105800,33367;HU-jaras-075;HU333;HU33;HU3;HU`. Codes are spelled as in the standard records: LAU codes as
+national codes, NUTS 2021 codes, and intermediate units as `<country>-<kind>-<id>` (`HU-jaras-075` is the Szegedi
+district, KSH code; `ES-comarca-06` is Anoia, Idescat code). `--crs` is the CRS of the coordinates (EPSG:23700 is the Hungarian EOV grid, EPSG:4326 longitude and
+latitude), and `--axis-order yx` says the first coordinate is the northing (PanSim's Szeged files write
+`[northing, easting]`). If most locations fall outside the country, the command says so: check these two options.
+Points outside every polygon (the 1:1 million boundaries are generalised) are snapped to the nearest LAU within
+`--snap-km` (default 1); farther points are left out of the file and listed with `method = unassigned` in
+`<out>.assignment.csv`, which records the unit, method and snap distance of every location. A manifest is written to
+`<out>.manifest.json`. The file can hold any number of codes; the 64-code limit applies to the codes used by one rule
+file, and PanSim rejects a rule code that no location has.
 
 ## 4. Reverse direction, validation, and schemas
 

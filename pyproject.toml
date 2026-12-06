@@ -19,7 +19,10 @@ dependencies = [
 
 [project.optional-dependencies]
 llm = ["anthropic"]
+geo = ["shapely>=2.0", "pyproj>=3.5"]  # pansim-regions: locations -> LAU/NUTS by point in polygon
 dev = [
+    "shapely>=2.0",
+    "pyproj>=3.5",
     "pytest>=7.0",
     "ruff>=0.4",
     "mypy>=1.10",

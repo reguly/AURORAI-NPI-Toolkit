@@ -35,10 +35,10 @@ Raw input datasets (`inputs/`) and generated outputs (`outputs/`) are **not comm
 
 ```bash
 aurorai-npi fetch --out inputs/raw --what rmd,oxcgrt-compact,pansim
-aurorai-npi build-geography --out inputs/geography --countries HU,BE,ES,IT
+aurorai-npi build-geography --out inputs/geography --boundaries   # HU,BE,ES,IT,TR hierarchy + boundaries
 ```
 
-See [`docs/PIPELINE.md`](docs/PIPELINE.md) for the full command reference (`fetch`, `build-geography`, `extract`, `standardise`, `export-pansim`, `ingest-pansim`, `validate`, `schema`, `run-all`).
+See [`docs/PIPELINE.md`](docs/PIPELINE.md) for the full command reference (`fetch`, `build-geography`, `extract`, `standardise`, `export-pansim`, `pansim-regions`, `ingest-pansim`, `validate`, `schema`, `run-all`).
 
 ## Directory map
 
